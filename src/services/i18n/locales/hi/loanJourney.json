@@ -154,6 +154,8 @@
   "Last Name": "अंतिम नाम",
   "Enter your first name": "अपना पहला नाम दर्ज करें",
   "Enter your last name": "अपना अंतिम नाम दर्ज करें",
+  "First name is required": "पहला नाम आवश्यक है",
+  "Last name is required": "अंतिम नाम आवश्यक है",
   "Enter a valid first name": "मान्य पहला नाम दर्ज करें",
   "Enter a valid last name": "मान्य अंतिम नाम दर्ज करें",
   "Complete Your Basic Details": "अपना बुनियादी विवरण पूरा करें",
