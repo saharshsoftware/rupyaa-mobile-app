@@ -433,6 +433,7 @@ export function PersonalDetailsStep({ onNext, onPrev }: StepProps) {
             label="First Name"
             placeholder="Enter your first name"
             autoCapitalize="words"
+            required
             inputRef={firstNameInputRef}
             returnKeyType="next"
             onSubmitEditing={handleFirstNameNext}
@@ -443,6 +444,7 @@ export function PersonalDetailsStep({ onNext, onPrev }: StepProps) {
             label="Last Name"
             placeholder="Enter your last name"
             autoCapitalize="words"
+            required
             inputRef={lastNameInputRef}
             returnKeyType="next"
             onSubmitEditing={handleLastNameNext}
