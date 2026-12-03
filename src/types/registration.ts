@@ -3,7 +3,8 @@ export type EmploymentType = 'salaried' | 'self_employed' | 'unemployed';
 
 // Personal details (form shape; mapped to POST /user/post-personal-details-v2)
 export interface PersonalDetails {
-  name: string;
+  firstName: string;
+  lastName: string;
   dob: string; // dd/mm/yyyy format (converted for API)
   gender: 'male' | 'female' | 'others';
   pan: string;

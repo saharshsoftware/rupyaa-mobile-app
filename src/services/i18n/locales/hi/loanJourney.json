@@ -150,6 +150,12 @@
   "Child": "बच्चा",
   "Guardian": "अभिभावक",
 
+  "First Name": "पहला नाम",
+  "Last Name": "अंतिम नाम",
+  "Enter your first name": "अपना पहला नाम दर्ज करें",
+  "Enter your last name": "अपना अंतिम नाम दर्ज करें",
+  "Enter a valid first name": "मान्य पहला नाम दर्ज करें",
+  "Enter a valid last name": "मान्य अंतिम नाम दर्ज करें",
   "Complete Your Basic Details": "अपना बुनियादी विवरण पूरा करें",
   "Your details are safe and encrypted": "आपकी जानकारी सुरक्षित और एन्क्रिप्टेड है",
   "This helps us check your loan eligibility instantly": "इससे हमें आपकी लोन पात्रता तुरंत जांचने में मदद मिलती है",
