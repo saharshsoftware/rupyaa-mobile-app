@@ -45,7 +45,8 @@ const REGISTRATION_ROUTES = [
 
 // Mock data generators for form testing
 const generateValidPersonalDetails = (): PersonalDetails => ({
-  name: 'Rajesh Kumar',
+  firstName: 'Rajesh',
+  lastName: 'Kumar',
   dob: '15/03/1990',
   gender: 'male',
   pincode: '560001',
@@ -54,7 +55,8 @@ const generateValidPersonalDetails = (): PersonalDetails => ({
 });
 
 const generateInvalidPersonalDetails = (): PersonalDetails => ({
-  name: 'A', // Too short
+  firstName: 'A', // Too short
+  lastName: '',
   dob: '1990-03-15', // Wrong format
   gender: 'male',
   pincode: '123', // Too short
@@ -274,7 +276,8 @@ export default function DevPanelScreen() {
           onPress: async () => {
             // Clear by saving empty values - forms will show empty state
             await RegistrationService.savePersonalDetails({
-              name: '',
+              firstName: '',
+              lastName: '',
               dob: '',
               gender: 'male',
               pincode: '',
