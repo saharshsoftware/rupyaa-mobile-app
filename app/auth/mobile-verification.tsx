@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, StyleSheet, Image } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { useMutation } from '@tanstack/react-query';
@@ -8,13 +8,12 @@ import { colors, radius, spacing, typography } from '@/src/theme';
 import {
   AppText,
   PhoneInput,
-  Checkbox,
+  WhatsAppConsentCheckbox,
   Button,
   FormLayout,
   RupyaaLogo,
 } from '@/src/components';
 import { authService } from '@/src/services/auth/authService';
-import { IMAGES } from '@/src/constants/images';
 import ErrorContainer from '@/src/components/ErrorContainer';
 import { getApiErrorDisplayMessage } from '@/src/utils/common-helper';
 import { ANALYTICS_EVENT, logAnalyticsEvent } from '@/src/services/analytics';
@@ -151,6 +150,13 @@ export default function MobileVerificationScreen() {
             </View>
           </View>
 
+          <WhatsAppConsentCheckbox
+            checked={receiveWhatsappNotification}
+            onChange={setReceiveWhatsappNotification}
+            checkedColor={colors.warning.light}
+            style={styles.whatsappConsent}
+          />
+
           <Button
             variant="primary"
             size="large"
@@ -198,28 +204,6 @@ export default function MobileVerificationScreen() {
             compact
           />
 
-          <View style={styles.checkboxContainer}>
-            <Checkbox
-              checked={receiveWhatsappNotification}
-              onChange={setReceiveWhatsappNotification}
-              style={styles.checkbox}
-              checkedColor={colors.warning.light}
-              checkColor={colors.text.inverse}
-              size={20}
-            >
-              <View style={styles.whatsappLabel}>
-                <AppText style={styles.whatsappLabelText} variant="caption">
-                  {t('You agree to receive important updates about your loan on WhatsApp.')}
-                  {'\u00A0'}
-                  <Image
-                    source={IMAGES.WHATSAPP_ICON}
-                    style={styles.whatsappIconImage}
-                    resizeMode="contain"
-                  />
-                </AppText>
-              </View>
-            </Checkbox>
-          </View>
         </View>
       </View>
     </FormLayout>
@@ -268,32 +252,8 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
     marginBottom: spacing.xs,
   },
-  checkboxContainer: {
-    justifyContent: 'flex-start',
-    marginTop: spacing.base,
-  },
-  checkbox: {
-    // marginLeft: spacing.xs,
-    // marginTop: spacing.xs,
-    backgroundColor: 'transparent',
-    // paddingHorizontal: spacing.base,
-  },
-  whatsappLabel: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  whatsappLabelText: {
-    flexShrink: 1,
-    color: colors.text.primary,
-    fontSize: typography.fontSize.xs,
-  },
-  whatsappIconContainer: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    justifyContent: 'center',
-    alignItems: 'center',
+  whatsappConsent: {
+    marginBottom: spacing.base,
   },
   termsCheckboxContainer: {
     marginBottom: spacing.base,
@@ -313,11 +273,6 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
     fontSize: typography.fontSize.xxs,
     lineHeight: typography.fontSize.xxs * typography.lineHeight.normal,
-  },
-  whatsappIconImage: {
-    width: 12,
-    height: 12,
-    transform: [{ translateY: 2 }],
   },
   nextButton: {
     height: 48,

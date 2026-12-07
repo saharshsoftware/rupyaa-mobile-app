@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
-import { AppText, Button, ControlledDateInput, ControlledInput, FormLayout, PhoneInput } from '@/src/components';
+import { AppText, Button, ControlledDateInput, ControlledInput, FormLayout, PhoneInput, WhatsAppConsentCheckbox } from '@/src/components';
 import ErrorContainer from '@/src/components/ErrorContainer';
 import { CreditReportLoading } from './CreditReportLoading';
 import { CreditScoreAttemptsExhausted } from './CreditScoreAttemptsExhausted';
@@ -82,6 +82,7 @@ export function CreditScoreForm() {
   const [screenMode, setScreenMode] = useState<ScreenMode>('loading');
   const [attemptsUsed, setAttemptsUsed] = useState(0);
   const [attemptsHydrated, setAttemptsHydrated] = useState(false);
+  const [receiveWhatsappUpdates, setReceiveWhatsappUpdates] = useState(true);
   const lastPayload = useRef<CreditScoreDetailsRequest | null>(null);
   const pullInFlightRef = useRef(false);
   const resolvedExistingRef = useRef(false);
@@ -369,7 +370,7 @@ export function CreditScoreForm() {
           <View style={styles.heading}>
             <AppText variant="h3" weight="semiBold" color="black">Check your credit score</AppText>
             <AppText color="black" style={styles.subtitle}>
-              Free & won’t affect your score. We just need a few details to fetch your Equifax report.
+              Free & won’t affect your score. We just need a few details to fetch your credit report from credit bureaus.
             </AppText>
           </View>
         </>
@@ -399,6 +400,7 @@ export function CreditScoreForm() {
         </View>
         <ControlledInput control={control} name="email" label="Email Address" placeholder="name@email.com" required keyboardType="email-address" autoCapitalize="none" inputRef={emailRef} returnKeyType="next" onSubmitEditing={() => incomeRef.current?.focus()} />
         <ControlledInput control={control} name="monthlyIncome" label="Monthly Income" placeholder="00,000" required keyboardType="number-pad" leftAccessory={<AppText color="black">₹</AppText>} inputRef={incomeRef} />
+        <WhatsAppConsentCheckbox checked={receiveWhatsappUpdates} onChange={setReceiveWhatsappUpdates} />
       </View>
     </FormLayout>
   );

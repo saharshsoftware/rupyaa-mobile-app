@@ -63,6 +63,7 @@ export { Chip } from './Chip';
 export { OTPInput } from './OTPInput';
 export { RupyaaLogo } from './RupyaaLogo';
 export { Checkbox } from './Checkbox';
+export { WhatsAppConsentCheckbox } from './WhatsAppConsentCheckbox';
 export { PhoneInput } from './PhoneInput';
 export { PhonePrefix } from './PhonePrefix';
 export { CountdownTimer } from './CountdownTimer';
