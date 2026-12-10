@@ -8,17 +8,13 @@ export const personalDetailsSchema = z.object({
   firstName: z
     .string()
     .trim()
-    .refine(
-      (value) => value.length === 0 || personNameRegex.test(value),
-      'Enter a valid first name'
-    ),
+    .min(2, 'First name is required')
+    .refine((value) => personNameRegex.test(value), 'Enter a valid first name'),
   lastName: z
     .string()
     .trim()
-    .refine(
-      (value) => value.length === 0 || personNameRegex.test(value),
-      'Enter a valid last name'
-    ),
+    .min(2, 'Last name is required')
+    .refine((value) => personNameRegex.test(value), 'Enter a valid last name'),
   dob: z
     .string()
     .regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use dd/mm/yyyy format'),
