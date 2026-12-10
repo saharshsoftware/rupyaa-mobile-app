@@ -77,6 +77,8 @@ const EMPLOYMENT_FIELDS: (keyof MergedFormData)[] = ['employmentMode', 'primaryF
 // TextInput ref (gender, employmentMode, declaredSalaryDay) are skipped by the
 // hook, but stay listed so the "first error" is picked in on-screen order.
 const FIELD_ORDER: (keyof MergedFormData)[] = [
+  'firstName',
+  'lastName',
   'pan',
   'pincode',
   'dob',
@@ -120,6 +122,8 @@ const formatCurrencyINR = (raw: string | undefined): string => {
 };
 
 const mapPersonalDetailsToConfirmationFields = (data: PersonalDetails): ConfirmationField[] => [
+  { label: 'First Name', value: data.firstName || '-' },
+  { label: 'Last Name', value: data.lastName || '-' },
   { label: 'PAN Number', value: data.pan || '-' },
   { label: 'Pincode', value: data.pincode || '-' },
   { label: 'Date of Birth', value: data.dob || '-' },
@@ -156,6 +160,8 @@ export function PersonalDetailsStep({ onNext, onPrev }: StepProps) {
 
   // Refs for input fields and scroll view
   const scrollViewRef = useRef<KeyboardAwareScrollView>(null);
+  const firstNameInputRef = useRef<TextInput>(null);
+  const lastNameInputRef = useRef<TextInput>(null);
   const panInputRef = useRef<TextInput>(null);
   const pincodeInputRef = useRef<TextInput>(null);
   const dobInputRef = useRef<TextInput>(null);
@@ -164,6 +170,8 @@ export function PersonalDetailsStep({ onNext, onPrev }: StepProps) {
 
   const fieldRefs = useMemo(
     () => ({
+      firstName: firstNameInputRef,
+      lastName: lastNameInputRef,
       pan: panInputRef,
       pincode: pincodeInputRef,
       dob: dobInputRef,
@@ -228,7 +236,8 @@ export function PersonalDetailsStep({ onNext, onPrev }: StepProps) {
   const { control, handleSubmit, reset, getValues } = useForm<MergedFormData>({
     resolver: zodResolver(personalWithEmploymentSchema),
     defaultValues: {
-      name: '',
+      firstName: appConfig.prefillPersonalWithPiyushData ? 'Piyush' : '',
+      lastName: appConfig.prefillPersonalWithPiyushData ? 'Beli' : '',
       dob: appConfig.prefillPersonalWithPiyushData ? '30/11/1985' : '',
       gender: appConfig.prefillPersonalWithPiyushData ? 'male' : undefined,
       pincode: appConfig.prefillPersonalWithPiyushData ? '311404' : '',
@@ -325,7 +334,7 @@ export function PersonalDetailsStep({ onNext, onPrev }: StepProps) {
   const onReview = (data: MergedFormData) => {
     clearError();
     Keyboard.dismiss();
-    // Schema strips extra keys; parse personal fields (transforms pan/name).
+    // Schema strips extra keys; parse personal fields (trims names, normalizes pan).
     const personal = personalDetailsSchema.parse(data) as PersonalDetails;
     const mode = data.employmentMode as EmploymentType;
     // Build employment details from the reused config (salaried) or minimal shape.
@@ -355,6 +364,14 @@ export function PersonalDetailsStep({ onNext, onPrev }: StepProps) {
 
   // Handle moving to next field when "next" is pressed on keyboard
   // KeyboardAwareScrollView with enableAutomaticScroll will automatically scroll to focused inputs
+  const handleFirstNameNext = () => {
+    lastNameInputRef.current?.focus();
+  };
+
+  const handleLastNameNext = () => {
+    panInputRef.current?.focus();
+  };
+
   const handlePanNext = () => {
     pincodeInputRef.current?.focus();
   };
@@ -410,6 +427,28 @@ export function PersonalDetailsStep({ onNext, onPrev }: StepProps) {
         This helps us check your loan eligibility instantly
         </AppText>
         <View style={styles.content}>
+          <ControlledInput
+            control={control}
+            name="firstName"
+            label="First Name"
+            placeholder="Enter your first name"
+            autoCapitalize="words"
+            required
+            inputRef={firstNameInputRef}
+            returnKeyType="next"
+            onSubmitEditing={handleFirstNameNext}
+          />
+          <ControlledInput
+            control={control}
+            name="lastName"
+            label="Last Name"
+            placeholder="Enter your last name"
+            autoCapitalize="words"
+            required
+            inputRef={lastNameInputRef}
+            returnKeyType="next"
+            onSubmitEditing={handleLastNameNext}
+          />
           <ControlledInput
             control={control}
             name="pan"
