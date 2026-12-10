@@ -53,10 +53,6 @@ export function getGoogleClientId(): string {
   return getFromStore('googleClientId', appConfig.googleClientId) ?? appConfig.googleClientId;
 }
 
-export function getAndroidGoogleClientId(): string {
-  return getFromStore('androidGoogleClientIdRupyaa', appConfig.androidGoogleClientIdRupyaa) ?? appConfig.androidGoogleClientIdRupyaa;
-}
-
 export function getIosGoogleClientId(): string {
   return getFromStore('iosGoogleClientId', appConfig.iosGoogleClientId) ?? appConfig.iosGoogleClientId;
 }
