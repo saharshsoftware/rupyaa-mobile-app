@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path, SvgUri } from 'react-native-svg';
 import { AppText } from '../AppText';
 import { LimitHeroCard } from './LimitHeroCard';
+import { RateExperienceCard } from './RateExperienceCard';
 import { IMAGES } from '@/src/constants/images';
 import { colors, radius, spacing, typography } from '@/src/theme';
 import { getMainStepLabels, type FlowPhase } from '@/src/config/flowSteps';
@@ -181,6 +182,25 @@ export function ApplyForLoanHomeView({
           </AppText>
         </TouchableOpacity>
       </View>
+
+      <View style={styles.dividerRow}>
+        <LinearGradient
+          colors={[colors.background.primary, '#7F7F7F']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.divider}
+        />
+        <AppText style={styles.dividerText} variant="caption">
+          Share your Experience
+        </AppText>
+        <LinearGradient
+          colors={['#7F7F7F', colors.background.primary]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.divider}
+        />
+      </View>
+      <RateExperienceCard />
 
       <View style={styles.dividerRow}>
         <LinearGradient
