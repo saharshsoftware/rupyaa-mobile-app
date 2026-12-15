@@ -1,14 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppText } from '../AppText';
+import { IMAGES } from '@/src/constants/images';
 import { useRequestAppStoreReview } from '@/src/hooks/useRequestAppStoreReview';
 import { colors, radius, spacing, typography } from '@/src/theme';
 
 const STAR_VALUES = [1, 2, 3, 4, 5] as const;
 const STAR_ICON_SIZE = 28;
-const STAR_PATH = 'M10.325 19.6292L14 17.4125L17.675 19.6583L16.7125 15.4583L19.95 12.6583L15.6917 12.2792L14 8.3125L12.3083 12.25L8.05 12.6292L11.2875 15.4583L10.325 19.6292ZM6.79583 24.5L8.69167 16.3042L2.33333 10.7917L10.7333 10.0625L14 2.33333L17.2667 10.0625L25.6667 10.7917L19.3083 16.3042L21.2042 24.5L14 20.1542L6.79583 24.5Z';
 const STAR_TILE_FILLS = ['#FFF6D6', '#FFF0C4', '#FFE8AC', '#FFE29A', '#FFD56A'] as const;
 const DEFAULT_TITLE = 'Rate your Rupyaa experience';
 const DEFAULT_SUBTITLE = 'Your feedback helps us serve you better';
@@ -20,11 +19,17 @@ export interface RateExperienceCardProps {
   footerHint?: string;
 }
 
-function RateStarIcon(): React.JSX.Element {
+interface RateStarIconProps {
+  isFilled: boolean;
+}
+
+function RateStarIcon({ isFilled }: RateStarIconProps): React.JSX.Element {
   return (
-    <Svg width={STAR_ICON_SIZE} height={STAR_ICON_SIZE} viewBox="0 0 28 28" fill="none">
-      <Path d={STAR_PATH} fill={colors.primary.main} fillRule="evenodd" />
-    </Svg>
+    <Image
+      source={isFilled ? IMAGES.RATE_STAR_FILLED : IMAGES.RATE_STAR_OUTLINE}
+      style={styles.starIcon}
+      resizeMode="contain"
+    />
   );
 }
 
@@ -42,10 +47,10 @@ function StarTile({
   onSelectRating,
 }: StarTileProps): React.JSX.Element {
   const { t } = useTranslation();
-  const isFilled = selectedRating === 0 || starValue <= selectedRating;
-  const isChosen = selectedRating > 0 && starValue <= selectedRating;
-  const backgroundColor = isFilled ? STAR_TILE_FILLS[starValue - 1] : STAR_TILE_FILLS[0];
-  const hasStrongBorder = selectedRating === 0
+  const isIdle = selectedRating === 0;
+  // Click N → fill stars 1..N (solid interior); rest stay outline.
+  const isStarFilled = !isIdle && starValue <= selectedRating;
+  const hasStrongBorder = isIdle
     ? starValue === STAR_VALUES.length
     : starValue === selectedRating;
   const handlePress = (): void => {
@@ -55,7 +60,7 @@ function StarTile({
     <TouchableOpacity
       style={[
         styles.starTile,
-        { backgroundColor },
+        { backgroundColor: STAR_TILE_FILLS[starValue - 1] },
         hasStrongBorder && styles.starTileChosen,
       ]}
       onPress={handlePress}
@@ -63,9 +68,9 @@ function StarTile({
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={t('Rate {{count}} stars', { count: starValue })}
-      accessibilityState={{ selected: isChosen, disabled: isDisabled }}
+      accessibilityState={{ selected: isStarFilled, disabled: isDisabled }}
     >
-      <RateStarIcon />
+      <RateStarIcon isFilled={isStarFilled} />
     </TouchableOpacity>
   );
 }
@@ -151,6 +156,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     marginTop: spacing.base,
+  },
+  starIcon: {
+    width: STAR_ICON_SIZE,
+    height: STAR_ICON_SIZE,
   },
   starTile: {
     flex: 1,

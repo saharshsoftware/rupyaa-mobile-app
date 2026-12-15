@@ -57,6 +57,8 @@ import bigLogo from '@/assets/images/big-logo.png';
 import refresh from '@/assets/images/refresh.png';
 import nonSalaryAccount from '@/assets/images/non-salary-account.svg';
 import winStar from '@/assets/images/win-star.png';
+import rateStarOutline from '@/assets/images/rate-star-outline.png';
+import rateStarFilled from '@/assets/images/rate-star-filled.png';
 import paymentEmiBg from '@/assets/images/payment-emi-bg.png';
 import blurredPrice from '@/assets/images/blurred-price.png';
 import rupyaaLogo from '@/assets/images/rupyaa-logo.svg';
@@ -128,6 +130,8 @@ export const IMAGES = {
   REFRESH: refresh,
   NON_SALARY_ACCOUNT: nonSalaryAccount,
   WIN_STAR: winStar,
+  RATE_STAR_OUTLINE: rateStarOutline,
+  RATE_STAR_FILLED: rateStarFilled,
   PAYMENT_EMI_BG: paymentEmiBg,
   BLURRED_PRICE: blurredPrice,
   RUPYAA_LOGO: rupyaaLogo,
