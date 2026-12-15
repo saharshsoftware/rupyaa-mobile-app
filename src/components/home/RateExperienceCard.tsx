@@ -1,16 +1,24 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import * as StoreReview from 'expo-store-review';
 import { useTranslation } from 'react-i18next';
 import { AppText } from '../AppText';
-import { appConfig } from '@/src/config/appConfig';
+import { useRequestAppStoreReview } from '@/src/hooks/useRequestAppStoreReview';
 import { colors, radius, spacing, typography } from '@/src/theme';
 
 const STAR_VALUES = [1, 2, 3, 4, 5] as const;
 const STAR_ICON_SIZE = 28;
 const STAR_PATH = 'M10.325 19.6292L14 17.4125L17.675 19.6583L16.7125 15.4583L19.95 12.6583L15.6917 12.2792L14 8.3125L12.3083 12.25L8.05 12.6292L11.2875 15.4583L10.325 19.6292ZM6.79583 24.5L8.69167 16.3042L2.33333 10.7917L10.7333 10.0625L14 2.33333L17.2667 10.0625L25.6667 10.7917L19.3083 16.3042L21.2042 24.5L14 20.1542L6.79583 24.5Z';
 const STAR_TILE_FILLS = ['#FFF6D6', '#FFF0C4', '#FFE8AC', '#FFE29A', '#FFD56A'] as const;
+const DEFAULT_TITLE = 'Rate your Rupyaa experience';
+const DEFAULT_SUBTITLE = 'Your feedback helps us serve you better';
+
+export interface RateExperienceCardProps {
+  title?: string;
+  subtitle?: string;
+  showRateButton?: boolean;
+  footerHint?: string;
+}
 
 function RateStarIcon(): React.JSX.Element {
   return (
@@ -18,19 +26,6 @@ function RateStarIcon(): React.JSX.Element {
       <Path d={STAR_PATH} fill={colors.primary.main} fillRule="evenodd" />
     </Svg>
   );
-}
-
-async function requestAppStoreReview(): Promise<void> {
-  try {
-    if (await StoreReview.hasAction()) {
-      await StoreReview.requestReview();
-      return;
-    }
-    const storeUrl = Platform.OS === 'ios' ? appConfig.appStoreUrl : appConfig.playStoreUrl;
-    await Linking.openURL(storeUrl);
-  } catch {
-    // A missing store app should not crash the home card.
-  }
 }
 
 interface StarTileProps {
@@ -75,37 +70,34 @@ function StarTile({
   );
 }
 
-export function RateExperienceCard(): React.JSX.Element {
+export function RateExperienceCard({
+  title = DEFAULT_TITLE,
+  subtitle = DEFAULT_SUBTITLE,
+  showRateButton = true,
+  footerHint,
+}: RateExperienceCardProps): React.JSX.Element {
   const [selectedRating, setSelectedRating] = useState(0);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const isActiveRef = useRef(true);
-  const isRateDisabled = selectedRating < 1 || isSubmitting;
-  useEffect(() => {
-    return () => {
-      isActiveRef.current = false;
-    };
-  }, []);
+  const { isRequesting, requestReview } = useRequestAppStoreReview();
+  const isRateDisabled = selectedRating < 1 || isRequesting;
   const handleSelectRating = useCallback((rating: number): void => {
     setSelectedRating(rating);
-  }, []);
+    if (!showRateButton) {
+      requestReview();
+    }
+  }, [requestReview, showRateButton]);
   const handleRatePress = useCallback((): void => {
-    if (selectedRating < 1 || isSubmitting) {
+    if (selectedRating < 1) {
       return;
     }
-    setIsSubmitting(true);
-    void requestAppStoreReview().finally(() => {
-      if (isActiveRef.current) {
-        setIsSubmitting(false);
-      }
-    });
-  }, [isSubmitting, selectedRating]);
+    requestReview();
+  }, [requestReview, selectedRating]);
   return (
     <View style={styles.card}>
       <AppText variant="bodyLarge" weight="semiBold" color="black" style={styles.title}>
-        Rate your Rupyaa experience
+        {title}
       </AppText>
       <AppText variant="captionSmall" color="gray" style={styles.subtitle}>
-        Your feedback helps us serve you better
+        {subtitle}
       </AppText>
       <View style={styles.starRow}>
         {STAR_VALUES.map((starValue) => (
@@ -113,23 +105,30 @@ export function RateExperienceCard(): React.JSX.Element {
             key={starValue}
             starValue={starValue}
             selectedRating={selectedRating}
-            isDisabled={isSubmitting}
+            isDisabled={isRequesting}
             onSelectRating={handleSelectRating}
           />
         ))}
       </View>
-      <TouchableOpacity
-        style={[styles.rateButton, isRateDisabled && styles.rateButtonDisabled]}
-        onPress={handleRatePress}
-        disabled={isRateDisabled}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: isRateDisabled }}
-      >
-        <AppText variant="body" weight="bold" color="black">
-          Rate Us
+      {footerHint != null && footerHint.length > 0 ? (
+        <AppText variant="captionSmall" color="gray" style={styles.footerHint} align="center">
+          {footerHint}
         </AppText>
-      </TouchableOpacity>
+      ) : null}
+      {showRateButton ? (
+        <TouchableOpacity
+          style={[styles.rateButton, isRateDisabled && styles.rateButtonDisabled]}
+          onPress={handleRatePress}
+          disabled={isRateDisabled}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isRateDisabled }}
+        >
+          <AppText variant="body" weight="bold" color="black">
+            Rate Us
+          </AppText>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
@@ -169,6 +168,9 @@ const styles = StyleSheet.create({
   },
   starTileChosen: {
     borderWidth: 2,
+  },
+  footerHint: {
+    marginTop: spacing.md,
   },
   rateButton: {
     height: spacing['4xl'],
