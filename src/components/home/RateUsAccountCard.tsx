@@ -1,40 +1,47 @@
-import React, { useState } from 'react';
-import { Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Star } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import { AppText } from '../AppText';
-import { RateExperienceCard } from './RateExperienceCard';
+import { RateUsBottomSheet } from './RateUsBottomSheet';
+import { RateUsThankYouModal } from './RateUsThankYouModal';
 import { accountStyles } from '../account/accountStyles';
 import { accountTheme } from '../account/accountTheme';
-import { colors, radius, spacing, typography } from '@/src/theme';
+import { useRateUsFlow } from '@/src/hooks/useRateUsFlow';
+import { colors, spacing, typography } from '@/src/theme';
 
 const ICON_SIZE = 18;
-const DRAG_HANDLE_WIDTH = 40;
-const DRAG_HANDLE_HEIGHT = 4;
 
 /**
- * Account-screen Rate us row (Figma Profile section).
- * Opens a bottom sheet with RateExperienceCard (slide up).
+ * Account-screen Rate us row. Opens the rating bottom sheet and thank-you flow.
  */
 export function RateUsAccountCard(): React.JSX.Element {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const [isSheetVisible, setIsSheetVisible] = useState(false);
-  const bottomPadding = Math.max(insets.bottom, spacing.base);
-  const handleOpenSheet = (): void => {
-    setIsSheetVisible(true);
-  };
-  const handleCloseSheet = (): void => {
-    setIsSheetVisible(false);
-  };
+  const {
+    isSheetVisible,
+    thankYouVariant,
+    selectedRating,
+    feedbackText,
+    isSubmitting,
+    isRedirectingToStore,
+    submitError,
+    openSheet,
+    closeSheet,
+    closeThankYou,
+    selectRating,
+    changeFeedback,
+    submitFeedback,
+    rateOnStore,
+  } = useRateUsFlow();
+  const isThankYouVisible = thankYouVariant != null;
+  const thankYouMode = thankYouVariant ?? 'store';
   return (
     <>
       <TouchableOpacity
         style={[accountStyles.cardShell, styles.card]}
-        onPress={handleOpenSheet}
+        onPress={openSheet}
         activeOpacity={0.7}
         accessibilityRole="button"
       >
@@ -56,28 +63,25 @@ export function RateUsAccountCard(): React.JSX.Element {
           <HugeiconsIcon icon={ArrowRight01Icon} size={18} color={colors.text.tertiary} />
         </View>
       </TouchableOpacity>
-      <Modal
+      <RateUsBottomSheet
         visible={isSheetVisible}
-        transparent
-        animationType="slide"
-        statusBarTranslucent
-        onRequestClose={handleCloseSheet}
-      >
-        <TouchableOpacity
-          style={styles.overlay}
-          activeOpacity={1}
-          onPress={handleCloseSheet}
-        >
-          <TouchableOpacity
-            style={[styles.sheet, { paddingBottom: bottomPadding }]}
-            activeOpacity={1}
-            onPress={(event) => event.stopPropagation()}
-          >
-            <View style={styles.dragHandle} />
-            <RateExperienceCard />
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+        selectedRating={selectedRating}
+        feedbackText={feedbackText}
+        isSubmitting={isSubmitting}
+        submitError={submitError}
+        onClose={closeSheet}
+        onSelectRating={selectRating}
+        onChangeFeedback={changeFeedback}
+        onSubmitFeedback={submitFeedback}
+        onRateOnStore={rateOnStore}
+      />
+      <RateUsThankYouModal
+        visible={isThankYouVisible}
+        variant={thankYouMode}
+        selectedRating={selectedRating}
+        isRedirectingToStore={isRedirectingToStore}
+        onClose={closeThankYou}
+      />
     </>
   );
 }
@@ -107,26 +111,5 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.xs,
     fontFamily: typography.fontFamily.regular,
     color: accountTheme.rateSubtitle,
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-  },
-  sheet: {
-    width: '100%',
-    backgroundColor: colors.background.primary,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    paddingHorizontal: spacing.base,
-    paddingTop: spacing.md,
-  },
-  dragHandle: {
-    alignSelf: 'center',
-    width: DRAG_HANDLE_WIDTH,
-    height: DRAG_HANDLE_HEIGHT,
-    borderRadius: radius.full,
-    backgroundColor: colors.border.light,
-    marginBottom: spacing.base,
   },
 });
