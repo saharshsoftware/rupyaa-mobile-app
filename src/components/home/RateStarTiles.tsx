@@ -15,6 +15,10 @@ export interface RateStarTilesProps {
   selectedRating: number;
   isDisabled?: boolean;
   variant?: RateStarTilesVariant;
+  gap?: number;
+  tileRadius?: number;
+  iconSize?: number;
+  flat?: boolean;
   onSelectRating?: (rating: number) => void;
 }
 
@@ -24,11 +28,10 @@ interface RateStarIconProps {
 }
 
 function RateStarIcon({ isFilled, size }: RateStarIconProps): React.JSX.Element {
-  const iconStyle = size === PLAIN_STAR_ICON_SIZE ? styles.plainStarIcon : styles.starIcon;
   return (
     <Image
       source={isFilled ? IMAGES.RATE_STAR_FILLED : IMAGES.RATE_STAR_OUTLINE}
-      style={iconStyle}
+      style={{ width: size, height: size }}
       resizeMode="contain"
     />
   );
@@ -39,6 +42,9 @@ interface StarTileProps {
   selectedRating: number;
   isDisabled: boolean;
   variant: RateStarTilesVariant;
+  tileRadius?: number;
+  iconSize: number;
+  flat: boolean;
   onSelectRating?: (rating: number) => void;
 }
 
@@ -47,6 +53,9 @@ function StarTile({
   selectedRating,
   isDisabled,
   variant,
+  tileRadius,
+  iconSize,
+  flat,
   onSelectRating,
 }: StarTileProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -65,6 +74,8 @@ function StarTile({
       style={[
         isPlain ? styles.plainStar : styles.starTile,
         !isPlain && { backgroundColor: STAR_TILE_FILLS[starValue - 1] },
+        !isPlain && !flat && styles.starTileShadow,
+        !isPlain && tileRadius != null && { borderRadius: tileRadius },
         !isPlain && hasStrongBorder && styles.starTileChosen,
       ]}
       onPress={handlePress}
@@ -74,10 +85,7 @@ function StarTile({
       accessibilityLabel={t('Rate {{count}} stars', { count: starValue })}
       accessibilityState={{ selected: isStarFilled, disabled: !isInteractive }}
     >
-      <RateStarIcon
-        isFilled={isStarFilled}
-        size={isPlain ? PLAIN_STAR_ICON_SIZE : STAR_ICON_SIZE}
-      />
+      <RateStarIcon isFilled={isStarFilled} size={iconSize} />
     </TouchableOpacity>
   );
 }
@@ -89,10 +97,17 @@ export function RateStarTiles({
   selectedRating,
   isDisabled = false,
   variant = 'tiles',
+  gap,
+  tileRadius,
+  iconSize,
+  flat = false,
   onSelectRating,
 }: RateStarTilesProps): React.JSX.Element {
+  const isPlain = variant === 'plain';
+  const resolvedIconSize = iconSize ?? (isPlain ? PLAIN_STAR_ICON_SIZE : STAR_ICON_SIZE);
+  const rowStyle = isPlain ? styles.plainRow : styles.starRow;
   return (
-    <View style={variant === 'plain' ? styles.plainRow : styles.starRow}>
+    <View style={[rowStyle, gap != null ? { gap } : null]}>
       {RATE_STAR_VALUES.map((starValue) => (
         <StarTile
           key={starValue}
@@ -100,6 +115,9 @@ export function RateStarTiles({
           selectedRating={selectedRating}
           isDisabled={isDisabled}
           variant={variant}
+          tileRadius={tileRadius}
+          iconSize={resolvedIconSize}
+          flat={flat}
           onSelectRating={onSelectRating}
         />
       ))}
@@ -112,14 +130,6 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     gap: spacing.md,
-  },
-  starIcon: {
-    width: STAR_ICON_SIZE,
-    height: STAR_ICON_SIZE,
-  },
-  plainStarIcon: {
-    width: PLAIN_STAR_ICON_SIZE,
-    height: PLAIN_STAR_ICON_SIZE,
   },
   plainRow: {
     flexDirection: 'row',
@@ -135,6 +145,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.primary.main,
     borderRadius: radius.md,
+  },
+  starTileShadow: {
     shadowColor: colors.primary.main,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.16,

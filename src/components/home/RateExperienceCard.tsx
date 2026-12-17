@@ -7,12 +7,16 @@ import { colors, radius, spacing, typography } from '@/src/theme';
 
 const DEFAULT_TITLE = 'Rate your Rupyaa experience';
 const DEFAULT_SUBTITLE = 'Your feedback helps us serve you better';
+const SUCCESS_STAR_ICON_SIZE = 32;
+
+export type RateExperienceCardAppearance = 'default' | 'success';
 
 export interface RateExperienceCardProps {
   title?: string;
   subtitle?: string;
   showRateButton?: boolean;
   footerHint?: string;
+  appearance?: RateExperienceCardAppearance;
 }
 
 export function RateExperienceCard({
@@ -20,6 +24,7 @@ export function RateExperienceCard({
   subtitle = DEFAULT_SUBTITLE,
   showRateButton = true,
   footerHint,
+  appearance = 'default',
 }: RateExperienceCardProps): React.JSX.Element {
   const [selectedRating, setSelectedRating] = useState(0);
   const { isRequesting, requestReview } = useRequestAppStoreReview();
@@ -36,23 +41,42 @@ export function RateExperienceCard({
     }
     requestReview();
   }, [requestReview, selectedRating]);
+  const isSuccess = appearance === 'success';
   return (
-    <View style={styles.card}>
-      <AppText variant="bodyLarge" weight="semiBold" color="black" style={styles.title}>
+    <View style={[styles.card, isSuccess ? styles.successCard : styles.defaultCard]}>
+      <AppText
+        variant="bodyLarge"
+        weight={isSuccess ? 'bold' : 'semiBold'}
+        color="black"
+        style={[styles.title, isSuccess && styles.successTitle]}
+      >
         {title}
       </AppText>
-      <AppText variant="captionSmall" color="gray" style={styles.subtitle}>
+      <AppText
+        variant={isSuccess ? 'caption' : 'captionSmall'}
+        color="gray"
+        style={[styles.subtitle, isSuccess && styles.successSubtitle]}
+      >
         {subtitle}
       </AppText>
-      <View style={styles.starRow}>
+      <View style={[styles.starRow, isSuccess && styles.successStarRow]}>
         <RateStarTiles
           selectedRating={selectedRating}
           isDisabled={isRequesting}
+          gap={isSuccess ? spacing.sm : undefined}
+          tileRadius={isSuccess ? radius.lg : undefined}
+          iconSize={isSuccess ? SUCCESS_STAR_ICON_SIZE : undefined}
+          flat={isSuccess}
           onSelectRating={handleSelectRating}
         />
       </View>
       {footerHint != null && footerHint.length > 0 ? (
-        <AppText variant="captionSmall" color="gray" style={styles.footerHint} align="center">
+        <AppText
+          variant="captionSmall"
+          color="gray"
+          style={[styles.footerHint, isSuccess && styles.successFooterHint]}
+          align="center"
+        >
           {footerHint}
         </AppText>
       ) : null}
@@ -80,7 +104,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.primary.opacity40,
     borderRadius: radius.xl,
-    padding: spacing.base,
+  },
+  defaultCard: {
+    paddingVertical: spacing.base,
+    paddingHorizontal: spacing.base,
   },
   title: {
     lineHeight: typography.fontSize.lg * typography.lineHeight.tight,
@@ -93,6 +120,24 @@ const styles = StyleSheet.create({
   },
   footerHint: {
     marginTop: spacing.md,
+  },
+  successCard: {
+    borderRadius: radius['2xl'],
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
+  },
+  successTitle: {
+    lineHeight: typography.fontSize.lg * typography.lineHeight.normal,
+  },
+  successSubtitle: {
+    marginTop: spacing.sm,
+  },
+  successStarRow: {
+    marginTop: spacing.lg,
+  },
+  successFooterHint: {
+    marginTop: spacing.lg,
   },
   rateButton: {
     height: spacing['4xl'],
