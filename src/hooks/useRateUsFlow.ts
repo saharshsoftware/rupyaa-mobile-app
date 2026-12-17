@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import { RATING_CONFIG } from '@/src/config/rating';
-import { openStoreListing, submitAppFeedback } from '@/src/services/rating';
+import { openStoreListing, submitAppFeedback, submitCustomerRating } from '@/src/services/rating';
 import type { RateUsThankYouVariant } from '@/src/types/rating';
 
 export interface UseRateUsFlowResult {
@@ -26,7 +26,8 @@ export interface UseRateUsFlowResult {
  * Owns Rate Us session state for Account and Home: sheet, rating, feedback,
  * store redirect, and thank-you presentation. Resets on every fresh open.
  */
-export function useRateUsFlow(): UseRateUsFlowResult {
+export function useRateUsFlow(onSubmitted?: () => void): UseRateUsFlowResult {
+  const onSubmittedRef = useRef(onSubmitted);
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   const [thankYouVariant, setThankYouVariant] = useState<RateUsThankYouVariant | null>(null);
   const [selectedRating, setSelectedRating] = useState(0);
@@ -37,6 +38,9 @@ export function useRateUsFlow(): UseRateUsFlowResult {
   const isActiveRef = useRef(true);
   const isActionLockedRef = useRef(false);
   const storeRedirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    onSubmittedRef.current = onSubmitted;
+  }, [onSubmitted]);
   const resetSession = useCallback((): void => {
     setSelectedRating(0);
     setFeedbackText('');
@@ -48,6 +52,10 @@ export function useRateUsFlow(): UseRateUsFlowResult {
   useEffect(() => {
     return () => {
       isActiveRef.current = false;
+      if (storeRedirectTimeoutRef.current) {
+        clearTimeout(storeRedirectTimeoutRef.current);
+        storeRedirectTimeoutRef.current = null;
+      }
     };
   }, []);
   const openSheet = useCallback((): void => {
@@ -108,6 +116,7 @@ export function useRateUsFlow(): UseRateUsFlowResult {
           isActionLockedRef.current = false;
           return;
         }
+        onSubmittedRef.current?.();
         Keyboard.dismiss();
         setIsSheetVisible(false);
         setThankYouVariant('feedback');
@@ -119,23 +128,42 @@ export function useRateUsFlow(): UseRateUsFlowResult {
       });
   }, [feedbackText, selectedRating]);
   const rateOnStore = useCallback((): void => {
-    if (isActionLockedRef.current || selectedRating < RATING_CONFIG.minRating) {
+    if (isActionLockedRef.current || selectedRating < RATING_CONFIG.highRatingMin) {
       return;
     }
     isActionLockedRef.current = true;
-    setIsRedirectingToStore(true);
-    Keyboard.dismiss();
-    setIsSheetVisible(false);
-    setThankYouVariant('store');
-    storeRedirectTimeoutRef.current = setTimeout(() => {
-      storeRedirectTimeoutRef.current = null;
-      void openStoreListing().finally(() => {
-        if (isActiveRef.current) {
-          setIsRedirectingToStore(false);
+    setIsSubmitting(true);
+    setSubmitError('');
+    void submitCustomerRating({ rating: selectedRating })
+      .then((response) => {
+        if (!isActiveRef.current) {
+          return;
+        }
+        if (!response.success) {
+          setSubmitError(response.error.message);
           isActionLockedRef.current = false;
+          return;
+        }
+        onSubmittedRef.current?.();
+        Keyboard.dismiss();
+        setIsSheetVisible(false);
+        setThankYouVariant('store');
+        setIsRedirectingToStore(true);
+        storeRedirectTimeoutRef.current = setTimeout(() => {
+          storeRedirectTimeoutRef.current = null;
+          void openStoreListing().finally(() => {
+            if (isActiveRef.current) {
+              setIsRedirectingToStore(false);
+              isActionLockedRef.current = false;
+            }
+          });
+        }, RATING_CONFIG.storeRedirectDelayMs);
+      })
+      .finally(() => {
+        if (isActiveRef.current) {
+          setIsSubmitting(false);
         }
       });
-    }, RATING_CONFIG.storeRedirectDelayMs);
   }, [selectedRating]);
   return {
     isSheetVisible,

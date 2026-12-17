@@ -1,26 +1,19 @@
+import { submitCustomerRating } from './customerRatingApi';
 import type { ApiResponse } from '@/src/types/api';
-import type {
-  SubmitAppFeedbackParams,
-  SubmitAppFeedbackResult,
-} from '@/src/types/rating';
+import type { SubmitAppFeedbackParams, SubmitAppFeedbackResult } from '@/src/types/rating';
 
 /**
- * Records low-rating feedback for the current session.
- * No backend rating/feedback endpoint exists in this app yet, so the
- * submission succeeds locally after validating the payload.
+ * Submits a low rating and the customer's remark.
  */
 export async function submitAppFeedback(
-  params: SubmitAppFeedbackParams
+  params: SubmitAppFeedbackParams,
 ): Promise<ApiResponse<SubmitAppFeedbackResult>> {
-  const trimmedFeedback = params.feedback.trim();
-  if (params.rating < 1 || trimmedFeedback.length === 0) {
-    return {
-      success: false,
-      error: { message: 'Please share a rating and feedback before submitting.' },
-    };
+  const response = await submitCustomerRating({
+    rating: params.rating,
+    remark: params.feedback,
+  });
+  if (!response.success) {
+    return response;
   }
-  return {
-    success: true,
-    data: { received: true },
-  };
+  return { success: true, data: { received: true }, status: response.status };
 }

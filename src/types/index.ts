@@ -209,8 +209,11 @@ export type { CreditScorePullRequest, CreditScorePullResponse } from './creditSc
 
 export type {
   RateUsThankYouVariant,
+  ShouldShowCustomerRatingResult,
   SubmitAppFeedbackParams,
   SubmitAppFeedbackResult,
+  SubmitCustomerRatingParams,
+  SubmitCustomerRatingResult,
 } from './rating';
 
 export type { RejectionRedirectUrl, RejectionRedirectResponse } from './dsa';

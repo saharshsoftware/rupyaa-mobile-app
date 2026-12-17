@@ -40,7 +40,10 @@ function getStoreRateLabel(): string {
   return Platform.OS === 'ios' ? 'Rate on the App Store' : 'Rate on Google Play';
 }
 
-function getRatedSubtitle(): string {
+function getRatedSubtitle(isLowRating: boolean): string {
+  if (isLowRating) {
+    return 'Tell us what went wrong so we can improve';
+  }
   return Platform.OS === 'ios'
     ? 'Thank you! Please share your rating on the App Store'
     : 'Thank you! Please share your rating on Play Store';
@@ -84,17 +87,16 @@ export function RateUsBottomSheet({
   const isLowRating =
     selectedRating >= RATING_CONFIG.minRating && selectedRating < RATING_CONFIG.highRatingMin;
   const hasFeedback = feedbackText.trim().length > 0;
-  const shouldSubmitFeedback = isLowRating && hasFeedback;
   const title: string = getRatingTitle(isIdle, isHighRating);
   const idleSubtitle = 'Your feedback helps us serve you better';
-  const ratedSubtitle = getRatedSubtitle();
-  const actionLabel: string = shouldSubmitFeedback ? 'Submit' : getStoreRateLabel();
-  const isActionDisabled = isSubmitting;
+  const ratedSubtitle = getRatedSubtitle(isLowRating);
+  const actionLabel: string = isLowRating ? 'Submit' : getStoreRateLabel();
+  const isActionDisabled = isSubmitting || (isLowRating && !hasFeedback);
   const handleFeedbackChange = (value: string): void => {
     onChangeFeedback(removeEmojis(value));
   };
   const handleActionPress = (): void => {
-    if (shouldSubmitFeedback) {
+    if (isLowRating) {
       onSubmitFeedback();
       return;
     }

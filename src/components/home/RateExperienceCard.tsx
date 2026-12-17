@@ -1,10 +1,10 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { AppText } from '../AppText';
 import { RateStarTiles } from './RateStarTiles';
 import { RateUsFlowHost } from './RateUsFlowHost';
-import { useRateUsFlow } from '@/src/hooks/useRateUsFlow';
-import { useRequestAppStoreReview } from '@/src/hooks/useRequestAppStoreReview';
+import { usePresentedRatingFlow } from '@/src/hooks/useCustomerRatingPrompt';
 import { colors, radius, spacing, typography } from '@/src/theme';
 
 const DEFAULT_TITLE = 'Rate your Rupyaa experience';
@@ -19,6 +19,29 @@ export interface RateExperienceCardProps {
   showRateButton?: boolean;
   footerHint?: string;
   appearance?: RateExperienceCardAppearance;
+  showSectionDivider?: boolean;
+}
+
+function ExperienceSectionDivider(): React.JSX.Element {
+  return (
+    <View style={styles.dividerRow}>
+      <LinearGradient
+        colors={[colors.background.primary, '#7F7F7F']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.divider}
+      />
+      <AppText style={styles.dividerText} variant="caption">
+        Share your Experience
+      </AppText>
+      <LinearGradient
+        colors={['#7F7F7F', colors.background.primary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.divider}
+      />
+    </View>
+  );
 }
 
 export function RateExperienceCard({
@@ -27,105 +50,89 @@ export function RateExperienceCard({
   showRateButton = true,
   footerHint,
   appearance = 'default',
-}: RateExperienceCardProps): React.JSX.Element {
-  const [selectedRating, setSelectedRating] = useState(0);
-  const rateUsFlow = useRateUsFlow();
-  const { isRequesting, requestReview } = useRequestAppStoreReview();
+  showSectionDivider = false,
+}: RateExperienceCardProps): React.JSX.Element | null {
+  const rateUsFlow = usePresentedRatingFlow();
+  const isPromptVisible = rateUsFlow.isPromptVisible;
+  const isFlowActive = rateUsFlow.isSheetVisible || rateUsFlow.thankYouVariant != null;
   const isSuccess = appearance === 'success';
-  const usesSharedRateFlow = !isSuccess;
-  const displayedRating = usesSharedRateFlow ? rateUsFlow.selectedRating : selectedRating;
-  const isStarsDisabled = usesSharedRateFlow
-    ? rateUsFlow.isSubmitting || rateUsFlow.isRedirectingToStore
-    : isRequesting;
-  const isRateDisabled = usesSharedRateFlow ? false : selectedRating < 1 || isRequesting;
+  const displayedRating = rateUsFlow.selectedRating;
+  const isStarsDisabled = rateUsFlow.isSubmitting || rateUsFlow.isRedirectingToStore;
   const openSharedSheet = rateUsFlow.openSheet;
   const openSharedSheetWithRating = rateUsFlow.openSheetWithRating;
   const sharedSelectedRating = rateUsFlow.selectedRating;
   const handleSelectRating = useCallback((rating: number): void => {
-    if (usesSharedRateFlow) {
-      openSharedSheetWithRating(rating);
-      return;
-    }
-    setSelectedRating(rating);
-    if (!showRateButton) {
-      requestReview();
-    }
-  }, [openSharedSheetWithRating, requestReview, showRateButton, usesSharedRateFlow]);
+    openSharedSheetWithRating(rating);
+  }, [openSharedSheetWithRating]);
   const handleRatePress = useCallback((): void => {
-    if (usesSharedRateFlow) {
-      if (sharedSelectedRating >= 1) {
-        openSharedSheetWithRating(sharedSelectedRating);
-        return;
-      }
-      openSharedSheet();
+    if (sharedSelectedRating >= 1) {
+      openSharedSheetWithRating(sharedSelectedRating);
       return;
     }
-    if (selectedRating < 1) {
-      return;
-    }
-    requestReview();
-  }, [
-    openSharedSheet,
-    openSharedSheetWithRating,
-    requestReview,
-    selectedRating,
-    sharedSelectedRating,
-    usesSharedRateFlow,
-  ]);
+    openSharedSheet();
+  }, [openSharedSheet, openSharedSheetWithRating, sharedSelectedRating]);
+  if (!isPromptVisible && !isFlowActive) {
+    return null;
+  }
   return (
-    <View style={[styles.card, isSuccess ? styles.successCard : styles.defaultCard]}>
-      <AppText
-        variant="bodyLarge"
-        weight={isSuccess ? 'bold' : 'semiBold'}
-        color="black"
-        style={[styles.title, isSuccess && styles.successTitle]}
-      >
-        {title}
-      </AppText>
-      <AppText
-        variant={isSuccess ? 'caption' : 'captionSmall'}
-        color="gray"
-        style={[styles.subtitle, isSuccess && styles.successSubtitle]}
-      >
-        {subtitle}
-      </AppText>
-      <View style={[styles.starRow, isSuccess && styles.successStarRow]}>
-        <RateStarTiles
-          selectedRating={displayedRating}
-          isDisabled={isStarsDisabled}
-          gap={isSuccess ? spacing.sm : undefined}
-          tileRadius={isSuccess ? radius.lg : undefined}
-          iconSize={isSuccess ? SUCCESS_STAR_ICON_SIZE : undefined}
-          flat={isSuccess}
-          onSelectRating={handleSelectRating}
-        />
-      </View>
-      {footerHint != null && footerHint.length > 0 ? (
-        <AppText
-          variant="captionSmall"
-          color="gray"
-          style={[styles.footerHint, isSuccess && styles.successFooterHint]}
-          align="center"
-        >
-          {footerHint}
-        </AppText>
-      ) : null}
-      {showRateButton ? (
-        <TouchableOpacity
-          style={[styles.rateButton, isRateDisabled && styles.rateButtonDisabled]}
-          onPress={handleRatePress}
-          disabled={isRateDisabled}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isRateDisabled }}
-        >
-          <AppText variant="body" weight="bold" color="black">
-            Rate Us
+    <>
+      {isPromptVisible && showSectionDivider ? <ExperienceSectionDivider /> : null}
+      {isPromptVisible ? (
+        <View style={[styles.card, isSuccess ? styles.successCard : styles.defaultCard]}>
+          <AppText
+            variant="bodyLarge"
+            weight={isSuccess ? 'bold' : 'semiBold'}
+            color="black"
+            style={[styles.title, isSuccess && styles.successTitle]}
+          >
+            {title}
           </AppText>
-        </TouchableOpacity>
+          <AppText
+            variant={isSuccess ? 'caption' : 'captionSmall'}
+            color="gray"
+            style={[styles.subtitle, isSuccess && styles.successSubtitle]}
+          >
+            {subtitle}
+          </AppText>
+          <View style={[styles.starRow, isSuccess && styles.successStarRow]}>
+            <RateStarTiles
+              selectedRating={displayedRating}
+              isDisabled={isStarsDisabled}
+              gap={isSuccess ? spacing.sm : undefined}
+              tileRadius={isSuccess ? radius.lg : undefined}
+              iconSize={isSuccess ? SUCCESS_STAR_ICON_SIZE : undefined}
+              flat={isSuccess}
+              onSelectRating={handleSelectRating}
+            />
+          </View>
+          {footerHint != null && footerHint.length > 0 ? (
+            <AppText
+              variant="captionSmall"
+              color="gray"
+              style={[styles.footerHint, isSuccess && styles.successFooterHint]}
+              align="center"
+            >
+              {footerHint}
+            </AppText>
+          ) : null}
+          {showRateButton ? (
+            <TouchableOpacity
+              style={[styles.rateButton, isStarsDisabled && styles.rateButtonDisabled]}
+              onPress={handleRatePress}
+              disabled={isStarsDisabled}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isStarsDisabled }}
+            >
+              <AppText variant="body" weight="bold" color="black">
+                Rate Us
+              </AppText>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       ) : null}
-      {usesSharedRateFlow ? <RateUsFlowHost flow={rateUsFlow} /> : null}
-    </View>
+      <RateUsFlowHost flow={rateUsFlow} />
+    </>
   );
 }
 
@@ -180,5 +187,18 @@ const styles = StyleSheet.create({
   },
   rateButtonDisabled: {
     opacity: 0.5,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  divider: {
+    flex: 1,
+    height: 1,
+    borderRadius: radius.full,
+  },
+  dividerText: {
+    color: colors.text.gray,
   },
 });
