@@ -2,6 +2,8 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { AppText } from '../AppText';
 import { RateStarTiles } from './RateStarTiles';
+import { RateUsFlowHost } from './RateUsFlowHost';
+import { useRateUsFlow } from '@/src/hooks/useRateUsFlow';
 import { useRequestAppStoreReview } from '@/src/hooks/useRequestAppStoreReview';
 import { colors, radius, spacing, typography } from '@/src/theme';
 
@@ -27,21 +29,49 @@ export function RateExperienceCard({
   appearance = 'default',
 }: RateExperienceCardProps): React.JSX.Element {
   const [selectedRating, setSelectedRating] = useState(0);
+  const rateUsFlow = useRateUsFlow();
   const { isRequesting, requestReview } = useRequestAppStoreReview();
-  const isRateDisabled = selectedRating < 1 || isRequesting;
+  const isSuccess = appearance === 'success';
+  const usesSharedRateFlow = !isSuccess;
+  const displayedRating = usesSharedRateFlow ? rateUsFlow.selectedRating : selectedRating;
+  const isStarsDisabled = usesSharedRateFlow
+    ? rateUsFlow.isSubmitting || rateUsFlow.isRedirectingToStore
+    : isRequesting;
+  const isRateDisabled = usesSharedRateFlow ? false : selectedRating < 1 || isRequesting;
+  const openSharedSheet = rateUsFlow.openSheet;
+  const openSharedSheetWithRating = rateUsFlow.openSheetWithRating;
+  const sharedSelectedRating = rateUsFlow.selectedRating;
   const handleSelectRating = useCallback((rating: number): void => {
+    if (usesSharedRateFlow) {
+      openSharedSheetWithRating(rating);
+      return;
+    }
     setSelectedRating(rating);
     if (!showRateButton) {
       requestReview();
     }
-  }, [requestReview, showRateButton]);
+  }, [openSharedSheetWithRating, requestReview, showRateButton, usesSharedRateFlow]);
   const handleRatePress = useCallback((): void => {
+    if (usesSharedRateFlow) {
+      if (sharedSelectedRating >= 1) {
+        openSharedSheetWithRating(sharedSelectedRating);
+        return;
+      }
+      openSharedSheet();
+      return;
+    }
     if (selectedRating < 1) {
       return;
     }
     requestReview();
-  }, [requestReview, selectedRating]);
-  const isSuccess = appearance === 'success';
+  }, [
+    openSharedSheet,
+    openSharedSheetWithRating,
+    requestReview,
+    selectedRating,
+    sharedSelectedRating,
+    usesSharedRateFlow,
+  ]);
   return (
     <View style={[styles.card, isSuccess ? styles.successCard : styles.defaultCard]}>
       <AppText
@@ -61,8 +91,8 @@ export function RateExperienceCard({
       </AppText>
       <View style={[styles.starRow, isSuccess && styles.successStarRow]}>
         <RateStarTiles
-          selectedRating={selectedRating}
-          isDisabled={isRequesting}
+          selectedRating={displayedRating}
+          isDisabled={isStarsDisabled}
           gap={isSuccess ? spacing.sm : undefined}
           tileRadius={isSuccess ? radius.lg : undefined}
           iconSize={isSuccess ? SUCCESS_STAR_ICON_SIZE : undefined}
@@ -94,6 +124,7 @@ export function RateExperienceCard({
           </AppText>
         </TouchableOpacity>
       ) : null}
+      {usesSharedRateFlow ? <RateUsFlowHost flow={rateUsFlow} /> : null}
     </View>
   );
 }

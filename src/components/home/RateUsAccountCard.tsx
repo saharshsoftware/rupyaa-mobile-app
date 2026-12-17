@@ -5,8 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import { AppText } from '../AppText';
-import { RateUsBottomSheet } from './RateUsBottomSheet';
-import { RateUsThankYouModal } from './RateUsThankYouModal';
+import { RateUsFlowHost } from './RateUsFlowHost';
 import { accountStyles } from '../account/accountStyles';
 import { accountTheme } from '../account/accountTheme';
 import { useRateUsFlow } from '@/src/hooks/useRateUsFlow';
@@ -19,29 +18,12 @@ const ICON_SIZE = 18;
  */
 export function RateUsAccountCard(): React.JSX.Element {
   const { t } = useTranslation();
-  const {
-    isSheetVisible,
-    thankYouVariant,
-    selectedRating,
-    feedbackText,
-    isSubmitting,
-    isRedirectingToStore,
-    submitError,
-    openSheet,
-    closeSheet,
-    closeThankYou,
-    selectRating,
-    changeFeedback,
-    submitFeedback,
-    rateOnStore,
-  } = useRateUsFlow();
-  const isThankYouVisible = thankYouVariant != null;
-  const thankYouMode = thankYouVariant ?? 'store';
+  const rateUsFlow = useRateUsFlow();
   return (
     <>
       <TouchableOpacity
         style={[accountStyles.cardShell, styles.card]}
-        onPress={openSheet}
+        onPress={rateUsFlow.openSheet}
         activeOpacity={0.7}
         accessibilityRole="button"
       >
@@ -63,25 +45,7 @@ export function RateUsAccountCard(): React.JSX.Element {
           <HugeiconsIcon icon={ArrowRight01Icon} size={18} color={colors.text.tertiary} />
         </View>
       </TouchableOpacity>
-      <RateUsBottomSheet
-        visible={isSheetVisible}
-        selectedRating={selectedRating}
-        feedbackText={feedbackText}
-        isSubmitting={isSubmitting}
-        submitError={submitError}
-        onClose={closeSheet}
-        onSelectRating={selectRating}
-        onChangeFeedback={changeFeedback}
-        onSubmitFeedback={submitFeedback}
-        onRateOnStore={rateOnStore}
-      />
-      <RateUsThankYouModal
-        visible={isThankYouVisible}
-        variant={thankYouMode}
-        selectedRating={selectedRating}
-        isRedirectingToStore={isRedirectingToStore}
-        onClose={closeThankYou}
-      />
+      <RateUsFlowHost flow={rateUsFlow} />
     </>
   );
 }

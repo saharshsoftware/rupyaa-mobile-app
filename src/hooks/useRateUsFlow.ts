@@ -13,6 +13,7 @@ export interface UseRateUsFlowResult {
   readonly isRedirectingToStore: boolean;
   readonly submitError: string;
   readonly openSheet: () => void;
+  readonly openSheetWithRating: (rating: number) => void;
   readonly closeSheet: () => void;
   readonly closeThankYou: () => void;
   readonly selectRating: (rating: number) => void;
@@ -22,8 +23,8 @@ export interface UseRateUsFlowResult {
 }
 
 /**
- * Owns Account Rate Us session state: sheet, rating, feedback, store redirect,
- * and thank-you presentation. Resets on every fresh open.
+ * Owns Rate Us session state for Account and Home: sheet, rating, feedback,
+ * store redirect, and thank-you presentation. Resets on every fresh open.
  */
 export function useRateUsFlow(): UseRateUsFlowResult {
   const [isSheetVisible, setIsSheetVisible] = useState(false);
@@ -52,6 +53,15 @@ export function useRateUsFlow(): UseRateUsFlowResult {
   const openSheet = useCallback((): void => {
     resetSession();
     setThankYouVariant(null);
+    setIsSheetVisible(true);
+  }, [resetSession]);
+  const openSheetWithRating = useCallback((rating: number): void => {
+    if (rating < RATING_CONFIG.minRating || rating > RATING_CONFIG.maxRating) {
+      return;
+    }
+    resetSession();
+    setThankYouVariant(null);
+    setSelectedRating(rating);
     setIsSheetVisible(true);
   }, [resetSession]);
   const closeSheet = useCallback((): void => {
@@ -136,6 +146,7 @@ export function useRateUsFlow(): UseRateUsFlowResult {
     isRedirectingToStore,
     submitError,
     openSheet,
+    openSheetWithRating,
     closeSheet,
     closeThankYou,
     selectRating,
