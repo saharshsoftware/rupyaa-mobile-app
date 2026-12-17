@@ -1,6 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
-import { Screen } from '@/src/components';
+import { StyleSheet, View } from 'react-native';
 import { LoanClosureView } from '@/src/components/loans';
 import { useGoToHomeDashboard } from '@/src/hooks/useGoToHomeDashboard';
 import { colors } from '@/src/theme';
@@ -8,26 +7,26 @@ import { colors } from '@/src/theme';
 /**
  * Preview / future closed-loan stage entry.
  * Stage wiring is deferred until the backend closed stage exists.
+ * No Screen/SafeArea top pad — gradient must start at the physical top.
  */
 export default function LoanClosureScreen(): React.JSX.Element {
   const handleGoToDashboard = useGoToHomeDashboard();
   return (
-    <Screen scroll={false} style={styles.screen} contentContainerStyle={styles.content} edges={['top', 'bottom']}>
+    <View style={styles.root}>
       <LoanClosureView
         amountPaidLabel="xxxxx"
         dateLabel="xxx"
         loanIdLabel="xxxx"
+        showTopGradient
         onGoToDashboard={handleGoToDashboard}
       />
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    backgroundColor: colors.background.primary,
-  },
-  content: {
+  root: {
     flex: 1,
+    backgroundColor: colors.background.primary,
   },
 });
