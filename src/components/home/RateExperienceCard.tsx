@@ -20,6 +20,8 @@ export interface RateExperienceCardProps {
   footerHint?: string;
   appearance?: RateExperienceCardAppearance;
   showSectionDivider?: boolean;
+  /** Success screens and home keep the sheet closed until a star is tapped. */
+  autoOpenSheet?: boolean;
 }
 
 function ExperienceSectionDivider(): React.JSX.Element {
@@ -51,11 +53,12 @@ export function RateExperienceCard({
   footerHint,
   appearance = 'default',
   showSectionDivider = false,
+  autoOpenSheet = true,
 }: RateExperienceCardProps): React.JSX.Element | null {
-  const rateUsFlow = usePresentedRatingFlow();
+  const isSuccess = appearance === 'success';
+  const rateUsFlow = usePresentedRatingFlow({ autoOpenSheet: autoOpenSheet && !isSuccess });
   const isPromptVisible = rateUsFlow.isPromptVisible;
   const isFlowActive = rateUsFlow.isSheetVisible || rateUsFlow.thankYouVariant != null;
-  const isSuccess = appearance === 'success';
   const displayedRating = rateUsFlow.selectedRating;
   const isStarsDisabled = rateUsFlow.isSubmitting || rateUsFlow.isRedirectingToStore;
   const openSharedSheet = rateUsFlow.openSheet;

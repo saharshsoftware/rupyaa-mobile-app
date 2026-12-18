@@ -7,6 +7,8 @@ import { selectIsAuthenticated, useAuthStore } from '@/src/store/useAuthStore';
 export interface UseCustomerRatingPromptParams {
   readonly openSheet: () => void;
   readonly isFlowActive: boolean;
+  /** When false, the inline card stays until the user taps a star. */
+  readonly autoOpenSheet?: boolean;
 }
 
 export interface UseCustomerRatingPromptResult {
@@ -15,13 +17,13 @@ export interface UseCustomerRatingPromptResult {
 }
 
 /**
- * On screen focus, asks whether a rating prompt is allowed and opens the
- * existing Rate Us sheet once when the backend says yes.
+ * On screen focus, asks whether a rating prompt is allowed. Opens the
+ * existing Rate Us sheet once when the backend says yes, unless auto-open is off.
  */
 export function useCustomerRatingPrompt(
   params: UseCustomerRatingPromptParams,
 ): UseCustomerRatingPromptResult {
-  const { openSheet, isFlowActive } = params;
+  const { openSheet, isFlowActive, autoOpenSheet = true } = params;
   const isAuthenticated = useAuthStore(selectIsAuthenticated);
   const [shouldShowRating, setShouldShowRating] = useState(false);
   const [hasResolved, setHasResolved] = useState(false);
@@ -66,6 +68,9 @@ export function useCustomerRatingPrompt(
     wasEligibleRef.current = shouldShowRating;
   }, [hasResolved, shouldShowRating]);
   useEffect(() => {
+    if (!autoOpenSheet) {
+      return;
+    }
     if (!shouldShowRating) {
       hasPresentedRef.current = false;
       return;
@@ -78,7 +83,7 @@ export function useCustomerRatingPrompt(
       return;
     }
     openSheet();
-  }, [hasSubmitted, isFlowActive, openSheet, shouldShowRating]);
+  }, [autoOpenSheet, hasSubmitted, isFlowActive, openSheet, shouldShowRating]);
   const notifySubmitted = useCallback((): void => {
     setHasSubmitted(true);
   }, []);
@@ -90,10 +95,18 @@ export interface UsePresentedRatingFlowResult extends UseRateUsFlowResult {
   readonly isPromptVisible: boolean;
 }
 
+export interface UsePresentedRatingFlowParams {
+  /** When false, a star tap opens the sheet. Home and Account keep the default. */
+  readonly autoOpenSheet?: boolean;
+}
+
 /**
  * Rate Us sheet for a screen that may show the backend rating prompt.
  */
-export function usePresentedRatingFlow(): UsePresentedRatingFlowResult {
+export function usePresentedRatingFlow(
+  params: UsePresentedRatingFlowParams = {},
+): UsePresentedRatingFlowResult {
+  const autoOpenSheet = params.autoOpenSheet ?? true;
   const submittedRef = useRef<() => void>(() => undefined);
   const handleSubmitted = useCallback((): void => {
     submittedRef.current();
@@ -103,6 +116,7 @@ export function usePresentedRatingFlow(): UsePresentedRatingFlowResult {
   const { isPromptVisible, notifySubmitted } = useCustomerRatingPrompt({
     openSheet: rateUsFlow.openSheet,
     isFlowActive,
+    autoOpenSheet,
   });
   useEffect(() => {
     submittedRef.current = notifySubmitted;

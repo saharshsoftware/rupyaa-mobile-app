@@ -184,7 +184,7 @@ export function ApplyForLoanHomeView({
         </TouchableOpacity>
       </View>
 
-      <RateExperienceCard showSectionDivider />
+      <RateExperienceCard showSectionDivider autoOpenSheet={false} />
       {__DEV__ ? (
         <View style={styles.devPreviewRow}>
           <TouchableOpacity
