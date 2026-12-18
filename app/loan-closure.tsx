@@ -1,32 +1,17 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { LoanClosureView } from '@/src/components/loans';
-import { useGoToHomeDashboard } from '@/src/hooks/useGoToHomeDashboard';
-import { colors } from '@/src/theme';
+import { Redirect } from 'expo-router';
 
 /**
- * Preview / future closed-loan stage entry.
- * Stage wiring is deferred until the backend closed stage exists.
- * No Screen/SafeArea top pad — gradient must start at the physical top.
+ * Closed-loan preview. Both layouts are rendered by the payment success screen:
+ * remaining balance 0 is loan closed, a positive balance is payment success.
  */
 export default function LoanClosureScreen(): React.JSX.Element {
-  const handleGoToDashboard = useGoToHomeDashboard();
   return (
-    <View style={styles.root}>
-      <LoanClosureView
-        amountPaidLabel="xxxxx"
-        dateLabel="xxx"
-        loanIdLabel="xxxx"
-        showTopGradient
-        onGoToDashboard={handleGoToDashboard}
-      />
-    </View>
+    <Redirect
+      href={{
+        pathname: '/payment-success',
+        params: { remainingAmount: '0' },
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.background.primary,
-  },
-});

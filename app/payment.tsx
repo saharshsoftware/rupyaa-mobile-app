@@ -21,7 +21,8 @@ import { REACT_QUERY_KEYS, VERIFY_PAYMENT_MESSAGE } from '@/src/constants/data';
 /**
  * Dedicated Make Payment screen. Fetches active loan and shows PaymentCard.
  * CTA creates payment order and opens SDK checkout (Cashfree or Razorpay).
- * On success, opens the payment success screen with the paid amount and remaining balance.
+ * On success, an open EMI loan opens the EMI repayment screen.
+ * A closed balance, foreclosure, or non-EMI payment opens the payment success screen.
  */
 export default function PaymentScreen() {
   const { t } = useTranslation();
@@ -101,11 +102,12 @@ export default function PaymentScreen() {
             const remainingAmount = Math.max(0, paymentLeft - amount);
             const applicationNumber = loan.applicationNumber?.trim() ?? '';
             const loanId = applicationNumber || loan._id.slice(-7);
+            const isOpenEmiRepayment = isEmi && remainingAmount > 0;
             void queryClient.invalidateQueries({
               queryKey: REACT_QUERY_KEYS.EXISTING_ACTIVE_LOAN,
             });
             router.replace({
-              pathname: '/payment-success',
+              pathname: isOpenEmiRepayment ? '/emi-repayment-success' : '/payment-success',
               params: {
                 amountPaid: String(amount),
                 remainingAmount: String(remainingAmount),
@@ -125,6 +127,7 @@ export default function PaymentScreen() {
       setPaymentError(message);
     }
   }, [
+    isEmi,
     loan,
     paymentLeft,
     queryClient,
