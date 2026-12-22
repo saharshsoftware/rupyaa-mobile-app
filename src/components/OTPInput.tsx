@@ -93,36 +93,51 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
       {Array.from({ length }).map((_, index) => {
         const digit = value[index] ?? '';
         const isFocused = focusedIndex === index;
+        const cellStyleFlat = StyleSheet.flatten([styles.input, cellStyle]);
+        const cellRadius =
+          typeof cellStyleFlat.borderRadius === 'number'
+            ? cellStyleFlat.borderRadius
+            : radius.md;
+        const showFocusHalo = isFocused && !hasError;
+        const haloStyle = showFocusHalo ? styles.focusHaloVisible : styles.focusHaloHidden;
 
         return (
-          <TextInput
-            key={index}
-            ref={(input) => {
-              inputRefs.current[index] = input;
-            }}
-            style={[
-              styles.input,
-              isFocused && styles.inputFocused,
-              digit && styles.inputFilled,
-              hasError && styles.inputError,
-              cellStyle,
-            ]}
-            value={digit}
-            onChangeText={(text) => handleChangeText(text, index)}
-            onKeyPress={(event) => handleKeyPress(event, index)}
-            onFocus={() => setFocusedIndex(index)}
-            onBlur={() => setFocusedIndex((current) => current === index ? -1 : current)}
-            keyboardType="number-pad"
-            maxLength={index === 0 ? length : 1}
-            autoComplete={Platform.OS === 'android' && index === 0 ? 'sms-otp' : 'off'}
-            textContentType={index === 0 ? 'oneTimeCode' : 'none'}
-            importantForAutofill={Platform.OS === 'android' && index === 0 ? 'yes' : 'no'}
-            autoFocus={autoFocus && index === 0}
-            editable={!disabled}
-            selectTextOnFocus
-            caretHidden
-            accessibilityLabel={`OTP digit ${index + 1}`}
-          />
+          <View key={index} style={styles.cellSlot}>
+            <View
+              pointerEvents="none"
+              style={[
+                styles.focusHalo,
+                { borderRadius: cellRadius + spacing.xs },
+                haloStyle,
+              ]}
+            />
+            <TextInput
+              ref={(input) => {
+                inputRefs.current[index] = input;
+              }}
+              style={[
+                styles.input,
+                digit && styles.inputFilled,
+                cellStyle,
+                hasError && styles.inputError,
+              ]}
+              value={digit}
+              onChangeText={(text) => handleChangeText(text, index)}
+              onKeyPress={(event) => handleKeyPress(event, index)}
+              onFocus={() => setFocusedIndex(index)}
+              onBlur={() => setFocusedIndex((current) => current === index ? -1 : current)}
+              keyboardType="number-pad"
+              maxLength={index === 0 ? length : 1}
+              autoComplete={Platform.OS === 'android' && index === 0 ? 'sms-otp' : 'off'}
+              textContentType={index === 0 ? 'oneTimeCode' : 'none'}
+              importantForAutofill={Platform.OS === 'android' && index === 0 ? 'yes' : 'no'}
+              autoFocus={autoFocus && index === 0}
+              editable={!disabled}
+              selectTextOnFocus
+              caretHidden
+              accessibilityLabel={`OTP digit ${index + 1}`}
+            />
+          </View>
         );
       })}
     </View>
@@ -134,6 +149,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-start',
     gap: spacing.md,
+    overflow: 'visible',
+  },
+  cellSlot: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'visible',
+  },
+  focusHalo: {
+    position: 'absolute',
+    top: -spacing.xs,
+    right: -spacing.xs,
+    bottom: -spacing.xs,
+    left: -spacing.xs,
+  },
+  focusHaloVisible: {
+    backgroundColor: colors.primary.opacity40,
+  },
+  focusHaloHidden: {
+    backgroundColor: colors.transparent,
   },
   input: {
     width: 48,
@@ -149,10 +184,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textAlignVertical: 'center',
     includeFontPadding: false,
-  },
-  inputFocused: {
-    borderColor: colors.primary.main,
-    backgroundColor: colors.primary.lightest_3,
   },
   inputFilled: {
     borderColor: colors.primary.main,
