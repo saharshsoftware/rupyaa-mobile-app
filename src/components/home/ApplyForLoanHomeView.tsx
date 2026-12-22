@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Image, StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
-import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path, SvgUri } from 'react-native-svg';
@@ -185,47 +184,6 @@ export function ApplyForLoanHomeView({
       </View>
 
       <RateExperienceCard showSectionDivider autoOpenSheet={false} />
-      {__DEV__ ? (
-        <View style={styles.devPreviewRow}>
-          <TouchableOpacity
-            onPress={() => router.push('/loan-closure')}
-            activeOpacity={0.75}
-            style={styles.devLoanClosureEntry}
-          >
-            <AppText variant="captionExtraSmall" color="gray" align="center">
-              Preview: Loan closed
-            </AppText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/payment-success')}
-            activeOpacity={0.75}
-            style={styles.devLoanClosureEntry}
-          >
-            <AppText variant="captionExtraSmall" color="gray" align="center">
-              Preview: Payment success
-            </AppText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/emi-repayment-success')}
-            activeOpacity={0.75}
-            style={styles.devLoanClosureEntry}
-          >
-            <AppText variant="captionExtraSmall" color="gray" align="center">
-              Preview: EMI repayment
-            </AppText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/disbursal-success')}
-            activeOpacity={0.75}
-            style={styles.devLoanClosureEntry}
-          >
-            <AppText variant="captionExtraSmall" color="gray" align="center">
-              Preview: Disbursal success
-            </AppText>
-          </TouchableOpacity>
-
-        </View>
-      ) : null}
 
       <View style={styles.dividerRow}>
         <LinearGradient
@@ -378,12 +336,6 @@ const styles = StyleSheet.create({
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   divider: { flex: 1, height: 1, borderRadius: radius.full },
   dividerText: { color: colors.text.gray },
-  devPreviewRow: {
-    gap: spacing.xs,
-  },
-  devLoanClosureEntry: {
-    paddingVertical: spacing.xs,
-  },
   howRow: { flexDirection: 'row', gap: spacing.sm },
   howCard: {
     flex: 1,
