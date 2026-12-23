@@ -190,7 +190,6 @@ export function ApplyForLoanHomeView({
       </View>
 
       <RateExperienceCard showSectionDivider autoOpenSheet={false} />
-      <RateExperienceCard />
 
       <View style={styles.dividerRow}>
         <LinearGradient
