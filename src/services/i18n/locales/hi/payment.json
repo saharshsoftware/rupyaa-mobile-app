@@ -41,6 +41,9 @@
   "Payment due today": "आज भुगतान देय है",
   "LOAN OVERDUE": "लोन अतिदेय",
   "Payment Successful": "भुगतान सफल",
+  "Payment Successful !": "भुगतान सफल!",
+  "EMI Repayment successful !": "EMI भुगतान सफल!",
+  "Remaining Amount": "शेष राशि",
   "AMOUNT PAID": "भुगतान की गई राशि",
   "REMAINING BALANCE": "शेष राशि",
   "Continue to Homepage": "होमपेज पर जारी रखें",
@@ -62,5 +65,13 @@
   "Completed": "पूर्ण",
   "N/A": "उपलब्ध नहीं",
   "Make Payment": "भुगतान करें",
-  "Foreclose Your Loan": "अपना लोन फोरक्लोज़ करें"
+  "Foreclose Your Loan": "अपना लोन फोरक्लोज़ करें",
+  "Your loan is successfully closed!": "आपका लोन सफलतापूर्वक बंद हो गया है!",
+  "Thank you for choosing Rupyaa.": "Rupyaa चुनने के लिए धन्यवाद।",
+  "How was your experience with Rupyaa?": "Rupyaa के साथ आपका अनुभव कैसा रहा?",
+  "Tap a star to rate": "रेट करने के लिए स्टार पर टैप करें",
+  "Date": "तारीख",
+  "Loan ID": "लोन ID",
+  "Congratulations, {{name}} !": "बधाई हो, {{name}} !",
+  "has been sent to you bank account.": "आपके बैंक खाते में भेज दी गई है।"
 }

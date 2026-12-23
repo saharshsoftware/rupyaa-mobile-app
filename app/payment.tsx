@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Screen, Header, AppText, ZapcashLoading } from '@/src/components';
-import { PaymentSuccessModal } from '@/src/components/PaymentSuccessModal';
 import {
   ActiveLoanRepaymentEmptyState,
   EmiPaymentContent,
@@ -16,20 +16,20 @@ import { useCreatePaymentOrder, openSdkPaymentCheckout } from '@/src/services/pa
 import { fetchAndStoreAppConfig } from '@/src/hooks/useExternalAppConfig';
 import { pollPaymentStatus } from '@/src/utils/pollPaymentStatus';
 import { getEmiRemainingAmount, isEmiLoan } from '@/src/utils/loan-helpers';
-import { VERIFY_PAYMENT_MESSAGE } from '@/src/constants/data';
+import { REACT_QUERY_KEYS, VERIFY_PAYMENT_MESSAGE } from '@/src/constants/data';
 
 /**
  * Dedicated Make Payment screen. Fetches active loan and shows PaymentCard.
  * CTA creates payment order and opens SDK checkout (Cashfree or Razorpay).
- * On success, shows a modal with remaining balance (if any).
+ * On success, an open EMI loan opens the EMI repayment screen.
+ * A closed balance, foreclosure, or non-EMI payment opens the payment success screen.
  */
 export default function PaymentScreen() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const activeLoanQuery = useGetExistingActiveLoanWithPaidRedirect();
   const createPaymentOrderMutation = useCreatePaymentOrder();
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [paidAmount, setPaidAmount] = useState(0);
   const [customAmountResetKey, setCustomAmountResetKey] = useState(0);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const verifyAbortRef = useRef<AbortController | null>(null);
@@ -57,17 +57,6 @@ export default function PaymentScreen() {
     (activeLoanQuery.isFetching && activeLoanQuery.data == null);
   const error = activeLoanQuery.error;
 
-  const handleSuccessModalClose = useCallback(() => {
-    setShowSuccessModal(false);
-    setCustomAmountResetKey((k) => k + 1); // Reset custom amount after payment so user sees clean state
-    void activeLoanQuery.refetch();
-  }, [activeLoanQuery]);
-
-  const handleContinueToHomepage = useCallback(() => {
-    handleSuccessModalClose();
-    router.replace('/');
-  }, [handleSuccessModalClose]);
-
   const handlePaymentPress = useCallback(async (amount: number) => {
     if (!loan?._id) return;
     setPaymentError(null);
@@ -87,11 +76,11 @@ export default function PaymentScreen() {
             const controller = new AbortController();
             verifyAbortRef.current = controller;
             setIsVerifyingPayment(true);
+            let didSucceed = false;
             try {
               const finalStatus = await pollPaymentStatus(orderId, controller.signal);
               if (finalStatus === 'SUCCESS') {
-                setPaidAmount(amount);
-                setShowSuccessModal(true);
+                didSucceed = true;
               } else {
                 setPaymentError('Payment failed. Please try again.');
               }
@@ -107,6 +96,25 @@ export default function PaymentScreen() {
             } finally {
               setIsVerifyingPayment(false);
             }
+            if (!didSucceed) {
+              return;
+            }
+            const remainingAmount = Math.max(0, paymentLeft - amount);
+            const applicationNumber = loan.applicationNumber?.trim() ?? '';
+            const loanId = applicationNumber || loan._id.slice(-7);
+            const isOpenEmiRepayment = isEmi && remainingAmount > 0;
+            void queryClient.invalidateQueries({
+              queryKey: REACT_QUERY_KEYS.EXISTING_ACTIVE_LOAN,
+            });
+            router.replace({
+              pathname: isOpenEmiRepayment ? '/emi-repayment-success' : '/payment-success',
+              params: {
+                amountPaid: String(amount),
+                remainingAmount: String(remainingAmount),
+                paidAt: new Date().toISOString(),
+                loanId,
+              },
+            });
           },
           onError: (message: string) => {
             setPaymentError(message);
@@ -119,7 +127,10 @@ export default function PaymentScreen() {
       setPaymentError(message);
     }
   }, [
-    loan?._id,
+    isEmi,
+    loan,
+    paymentLeft,
+    queryClient,
     activeLoanQuery.data?.paymentGateway,
     createPaymentOrderMutation.mutateAsync,
   ]);
@@ -160,8 +171,6 @@ export default function PaymentScreen() {
     );
   }
 
-  const remainingBalance = Math.max(0, paymentLeft - paidAmount);
-
   const paymentContent = isEmi ? (
     <EmiPaymentContent
       loan={loan}
@@ -188,14 +197,6 @@ export default function PaymentScreen() {
           {paymentContent}
         </View>
       )}
-      <PaymentSuccessModal
-        visible={showSuccessModal}
-        amountPaid={paidAmount}
-        remainingBalance={remainingBalance > 0 ? remainingBalance : undefined}
-        variant="payment"
-        onContinueToHomepage={handleContinueToHomepage}
-        onRequestClose={handleSuccessModalClose}
-      />
     </Screen>
   );
 }

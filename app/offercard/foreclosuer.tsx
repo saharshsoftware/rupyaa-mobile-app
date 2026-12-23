@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Screen, Header, AppText, ZapcashLoading } from '@/src/components';
-import { PaymentSuccessModal } from '@/src/components/PaymentSuccessModal';
 import { ActiveLoanRepaymentEmptyState, ForeclosureCard } from '@/src/components/loans';
 import { colors, spacing } from '@/src/theme';
 import { useGetExistingActiveLoanWithPaidRedirect } from '@/src/services/loans';
@@ -11,21 +11,20 @@ import { useCreatePaymentOrder, openSdkPaymentCheckout } from '@/src/services/pa
 import { resolveForeclosureTotalPayable } from '@/src/utils/loan-helpers';
 import { fetchAndStoreAppConfig } from '@/src/hooks/useExternalAppConfig';
 import { pollPaymentStatus } from '@/src/utils/pollPaymentStatus';
-import { VERIFY_PAYMENT_MESSAGE } from '@/src/constants/data';
+import { REACT_QUERY_KEYS, VERIFY_PAYMENT_MESSAGE } from '@/src/constants/data';
 
 /**
  * Full-screen foreclosure: thin wrapper around ForeclosureCard.
  * Data from Get Existing Active Loan; CTA creates payment order and opens SDK checkout
  * (Cashfree or Razorpay).
- * On success, shows a modal with remaining balance (if any).
+ * On success, opens the payment success screen with the paid amount and remaining balance.
  */
 export default function OfferForeclosuerScreen() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const activeLoanQuery = useGetExistingActiveLoanWithPaidRedirect();
   const createPaymentOrderMutation = useCreatePaymentOrder();
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [paidAmount, setPaidAmount] = useState(0);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const verifyAbortRef = useRef<AbortController | null>(null);
 
@@ -44,20 +43,6 @@ export default function OfferForeclosuerScreen() {
   const foreclosureAmount = resolveForeclosureTotalPayable(loan);
   const totalDueOnDueDate = loan?.totalPayable ?? 0;
   const interestSaved = Math.max(0, totalDueOnDueDate - foreclosureAmount);
-
-  const handleSuccessModalClose = useCallback(() => {
-    setShowSuccessModal(false);
-    void activeLoanQuery.refetch();
-  }, [activeLoanQuery]);
-
-  const handleContinueToHomepage = useCallback(() => {
-    handleSuccessModalClose();
-    router.replace('/');
-  }, [handleSuccessModalClose]);
-
-  const handleForecloseNow = useCallback(() => {
-    handleSuccessModalClose();
-  }, [handleSuccessModalClose]);
 
   const handleForeclosePress = useCallback(async () => {
     if (!loan?._id) return;
@@ -79,11 +64,11 @@ export default function OfferForeclosuerScreen() {
             const controller = new AbortController();
             verifyAbortRef.current = controller;
             setIsVerifyingPayment(true);
+            let didSucceed = false;
             try {
               const finalStatus = await pollPaymentStatus(orderId, controller.signal);
               if (finalStatus === 'SUCCESS') {
-                setPaidAmount(foreclosureAmount);
-                setShowSuccessModal(true);
+                didSucceed = true;
               } else {
                 setPaymentError('Payment failed. Please try again.');
               }
@@ -99,6 +84,25 @@ export default function OfferForeclosuerScreen() {
             } finally {
               setIsVerifyingPayment(false);
             }
+            if (!didSucceed || !loan?._id) {
+              return;
+            }
+            const amountPaid = foreclosureAmount;
+            const remainingAmount = Math.max(0, foreclosureAmount - amountPaid);
+            const applicationNumber = loan.applicationNumber?.trim() ?? '';
+            const loanId = applicationNumber || loan._id.slice(-7);
+            void queryClient.invalidateQueries({
+              queryKey: REACT_QUERY_KEYS.EXISTING_ACTIVE_LOAN,
+            });
+            router.replace({
+              pathname: '/payment-success',
+              params: {
+                amountPaid: String(amountPaid),
+                remainingAmount: String(remainingAmount),
+                paidAt: new Date().toISOString(),
+                loanId,
+              },
+            });
           },
           onError: (message: string) => {
             setPaymentError(message);
@@ -111,8 +115,9 @@ export default function OfferForeclosuerScreen() {
       setPaymentError(message);
     }
   }, [
-    loan?._id,
+    loan,
     foreclosureAmount,
+    queryClient,
     activeLoanQuery.data?.paymentGateway,
     createPaymentOrderMutation.mutateAsync,
   ]);
@@ -155,8 +160,6 @@ export default function OfferForeclosuerScreen() {
     );
   }
 
-  const remainingBalance = Math.max(0, foreclosureAmount - paidAmount);
-
   return (
     <Screen scroll={false} edges={['top', 'bottom']} style={styles.plainScreen}>
       <Header title={t('Foreclose Your Loan')} showBack onBackPress={() => router.back()} />
@@ -177,15 +180,6 @@ export default function OfferForeclosuerScreen() {
           />
         </View>
       )}
-      <PaymentSuccessModal
-        visible={showSuccessModal}
-        amountPaid={paidAmount}
-        remainingBalance={remainingBalance > 0 ? remainingBalance : undefined}
-        variant="foreclosure"
-        onContinueToHomepage={handleContinueToHomepage}
-        onForecloseNow={handleForecloseNow}
-        onRequestClose={handleSuccessModalClose}
-      />
     </Screen>
   );
 }
