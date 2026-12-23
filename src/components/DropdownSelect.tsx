@@ -26,6 +26,7 @@ interface DropdownSelectProps<T = unknown> {
   placeholder?: string;
   /** Helper text shown below the dropdown */
   helperText?: string;
+  disabled?: boolean;
 }
 
 export function DropdownSelect<T = unknown>({
@@ -40,6 +41,7 @@ export function DropdownSelect<T = unknown>({
   required = false,
   placeholder = 'Select an option',
   helperText,
+  disabled = false,
 }: DropdownSelectProps<T>) {
   const { t } = useTranslation();
   const language = useLocaleStore((state) => state.language);
@@ -49,6 +51,9 @@ export function DropdownSelect<T = unknown>({
   const selectedOption = options.find((opt) => opt.value === value);
   const displayText = selectedOption ? t(selectedOption.label) : t(placeholder);
   const fieldTextStyle = getFieldTextStyle(language, { isPlaceholder: !selectedOption });
+  const dropdownChevron = disabled ? null : (
+    <Ionicons name="chevron-down" size={16} color={colors.text.secondary} />
+  );
 
   const handleSelect = (optionValue: T) => {
     onChange(optionValue);
@@ -57,6 +62,9 @@ export function DropdownSelect<T = unknown>({
   };
 
   const handleOpen = () => {
+    if (disabled) {
+      return;
+    }
     Keyboard.dismiss();
     setIsModalVisible(true);
   };
@@ -73,14 +81,16 @@ export function DropdownSelect<T = unknown>({
         {required && <AppText style={styles.required}> *</AppText>}
       </AppText>
       <TouchableOpacity
-        style={[styles.input, error && styles.inputError]}
+        style={[styles.input, error && styles.inputError, disabled && styles.inputDisabled]}
         onPress={handleOpen}
         activeOpacity={0.7}
+        disabled={disabled}
+        accessibilityState={{ disabled }}
       >
         <Text numberOfLines={1} style={[styles.inputText, fieldTextStyle]}>
           {displayText}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={colors.text.secondary} />
+        {dropdownChevron}
       </TouchableOpacity>
       {error && <AppText style={styles.errorText}>{error}</AppText>}
       {helperText && !error && <AppText style={styles.helperText}>{helperText}</AppText>}
@@ -161,6 +171,10 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: colors.error.main,
+  },
+  inputDisabled: {
+    backgroundColor: colors.background.secondary,
+    borderColor: colors.border.light,
   },
   inputText: {
     flex: 1,
