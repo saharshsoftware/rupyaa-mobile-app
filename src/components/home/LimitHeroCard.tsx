@@ -15,6 +15,10 @@ interface LimitHeroCardProps {
   hideAction?: boolean;
   caption?: string;
   badgeLabel?: string;
+  /** Shown as a top-right overlay once the backend has generated an application ID. */
+  applicationNumber?: string;
+  /** Tenure label for the offer layout, e.g. "90 Days". */
+  tenure?: string;
   eyebrow?: string;
   title?: string;
   footerText?: string;
@@ -76,6 +80,8 @@ export function LimitHeroCard({
   hideAction = false,
   caption = 'Fast application. Hassle-free process.',
   badgeLabel,
+  applicationNumber,
+  tenure,
   eyebrow,
   title,
   footerText,
@@ -85,9 +91,30 @@ export function LimitHeroCard({
   const { t } = useTranslation();
   const isInteractive = typeof onActionPress === 'function' && !disableAction;
   const isStatusCard = title != null;
+  const trimmedApplicationNumber =
+    typeof applicationNumber === 'string' ? applicationNumber.trim() : '';
+  const hasApplicationNumber = trimmedApplicationNumber.length > 0;
+  const showOfferLayout = hasApplicationNumber && !isStatusCard;
+  const trimmedTenure = typeof tenure === 'string' ? tenure.trim() : '';
+  const showTenure = showOfferLayout && trimmedTenure.length > 0;
+  const defaultEyebrow = showOfferLayout ? 'Your Rupyaa Offer' : 'Your Rupyaa Limit';
+  const resolvedEyebrow = eyebrow ?? defaultEyebrow;
+  const showAnimatedArrows = !showOfferLayout && animatedArrow;
+  const showStaticChevron = !showOfferLayout && !animatedArrow;
+  const resolvedActionLabel = showOfferLayout ? 'Continue Application' : actionLabel;
 
   return (
-    <LinearGradient colors={['#FEC530', '#FFD76A']} style={styles.card}>
+    <LinearGradient
+      colors={['#FEC530', '#FFD76A']}
+      style={[styles.card, hasApplicationNumber && styles.cardWithApplicationId]}
+    >
+      {hasApplicationNumber ? (
+        <View style={styles.applicationIdBadge}>
+          <AppText variant="captionSmall" weight="medium" style={styles.applicationIdText}>
+            {t('Application ID : {{id}}', { id: trimmedApplicationNumber })}
+          </AppText>
+        </View>
+      ) : null}
       {badgeLabel ? (
         <View style={styles.badge}>
           <AppText style={styles.badgeText} variant="captionExtraSmall" weight="semiBold">
@@ -97,7 +124,7 @@ export function LimitHeroCard({
         </View>
       ) : null}
       <AppText style={styles.label} variant="captionSmall" weight="semiBold">
-        {eyebrow ?? 'Your Rupyaa Limit'}
+        {t(resolvedEyebrow)}
       </AppText>
       {isStatusCard ? (
         <AppText style={styles.statusTitle} weight="bold">
@@ -106,9 +133,18 @@ export function LimitHeroCard({
       ) : amount != null ? (
         <AppText style={styles.amount} weight="bold">{formatCurrency(amount)}</AppText>
       ) : null}
-      <AppText style={styles.caption} variant="captionExtraSmall">
-        {caption}
-      </AppText>
+      {showTenure ? (
+        <AppText style={styles.tenure} variant="caption" weight="semiBold">
+          {t('Tenure : {{tenure}}', { tenure: trimmedTenure })}
+        </AppText>
+      ) : null}
+      {!showOfferLayout ? (
+        <AppText style={styles.caption} variant="captionExtraSmall">
+          {caption}
+        </AppText>
+      ) : (
+        <View style={styles.offerCaptionSpacer} />
+      )}
 
       {!hideAction ? (
         <TouchableOpacity
@@ -117,16 +153,15 @@ export function LimitHeroCard({
           disabled={!isInteractive}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel={t(actionLabel)}
+          accessibilityLabel={t(resolvedActionLabel)}
         >
           <AppText style={styles.actionText} variant="caption" weight="semiBold">
-            {actionLabel}
+            {resolvedActionLabel}
           </AppText>
-          {animatedArrow ? (
-            <SequentialArrows />
-          ) : (
+          {showAnimatedArrows ? <SequentialArrows /> : null}
+          {showStaticChevron ? (
             <ChevronRight size={22} color={colors.primary.main} strokeWidth={2.5} />
-          )}
+          ) : null}
         </TouchableOpacity>
       ) : null}
 
@@ -152,6 +187,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     overflow: 'hidden',
   },
+  cardWithApplicationId: {
+    paddingTop: spacing['3xl'],
+  },
+  applicationIdBadge: {
+    position: 'absolute',
+    top: 0,
+    right: spacing.base,
+    backgroundColor: colors.text.black,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderBottomLeftRadius: radius.sm,
+    borderBottomRightRadius: radius.sm,
+    zIndex: 1,
+  },
+  applicationIdText: {
+    color: colors.primary.main,
+  },
   label: {
     color: colors.text.black,
   },
@@ -174,6 +226,13 @@ const styles = StyleSheet.create({
     fontSize: 42,
     lineHeight: 48,
     letterSpacing: -0.5,
+  },
+  tenure: {
+    color: colors.text.black,
+    marginTop: spacing.xs,
+  },
+  offerCaptionSpacer: {
+    height: spacing.md,
   },
   statusTitle: {
     color: colors.text.black,

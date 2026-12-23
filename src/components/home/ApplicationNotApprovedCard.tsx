@@ -8,12 +8,14 @@ import { useRejectionRedirect } from '@/src/hooks/useRejectionRedirect';
 interface ApplicationNotApprovedCardProps {
   footerMessage: string;
   stripLabel?: string;
+  applicationNumber?: string;
   onCreditReportPress?: () => void;
 }
 
 export function ApplicationNotApprovedCard({
   footerMessage,
   stripLabel = 'Stay tuned',
+  applicationNumber,
   onCreditReportPress,
 }: ApplicationNotApprovedCardProps): React.JSX.Element {
   const footerText = footerMessage.replace(/^please\s+/i, '');
@@ -26,6 +28,7 @@ export function ApplicationNotApprovedCard({
       actionLabel="Check Credit Report"
       onActionPress={onCreditReportPress}
       badgeLabel={stripLabel}
+      applicationNumber={applicationNumber}
       eyebrow="Better Loan Options"
       title="COMING SOON..."
       caption="We're working on better loan options for you."

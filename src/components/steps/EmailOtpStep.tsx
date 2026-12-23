@@ -16,7 +16,7 @@ const CORRECT_OTP = '123456';
 
 function formatConfirmationData(data: PersonalDetails): ConfirmationModalData {
   return {
-    Name: data.name,
+    Name: [data.firstName, data.lastName].filter(Boolean).join(' '),
     'Date of Birth': data.dob,
     Gender: data.gender.charAt(0).toUpperCase() + data.gender.slice(1),
     Pincode: data.pincode,

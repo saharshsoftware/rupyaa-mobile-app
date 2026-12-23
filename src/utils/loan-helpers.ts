@@ -12,7 +12,7 @@ import type {
   GetExistingActiveLoanResponse,
   Loan,
 } from '@/src/types/loans';
-import { EMI_BLOCK_STATUS } from '@/src/types/loans';
+import { EMI_BLOCK_STATUS, LOAN_TYPE } from '@/src/types/loans';
 import type { ApiResponse } from '@/src/types/api';
 import type { CurrentOfferResponse, OfferLoanStatus } from '@/src/types/offer';
 import type { UserEligibilityExperianResponse } from '@/src/types/user';
@@ -42,6 +42,19 @@ export function shouldShowNocCta(loan: Loan | null | undefined): boolean {
 export function isLoanStatusPending(loanStatus: string | null | undefined): boolean {
   if (loanStatus == null || typeof loanStatus !== 'string') return false;
   return loanStatus.trim().toLowerCase() === 'pending';
+}
+
+/** User-facing copy when repayment screens load GET /loans/active without a `loan` object. */
+export function getActiveLoanRepaymentEmptyMessage(
+  data: GetExistingActiveLoanResponse | null | undefined
+): string {
+  if (isLoanStatusPending(data?.loanStatus)) {
+    return 'Your loan application is under review. You can pay once it is disbursed.';
+  }
+  if (data?.hasActiveLoan === false) {
+    return 'You do not have an active loan right now.';
+  }
+  return 'No active loan found.';
 }
 
 export type OfferStatusModalVariant = 'Verified' | 'Pending' | 'Rejected';
@@ -184,7 +197,14 @@ export function isDueDateInFuture(dueDate: string): boolean {
 export type ActiveLoanScreenType = 'foreclosure' | 'payment' | 'payment-emi';
 
 export function isEmiLoanTypeValue(value: unknown): boolean {
-  return typeof value === 'string' && value.trim().toUpperCase() === 'EMI';
+  return typeof value === 'string' && value.trim().toUpperCase() === LOAN_TYPE.emi;
+}
+
+/** Short-tenure (payday) product. Backend sends BULLET; PAY_DAY is legacy. */
+export function isBulletLoanTypeValue(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const normalized = value.trim().toUpperCase();
+  return normalized === LOAN_TYPE.payDay || normalized === LOAN_TYPE.bullet;
 }
 
 export function isEmiLoan(loan: Loan | null | undefined): boolean {

@@ -2,12 +2,19 @@ import { z } from 'zod';
 
 // PAN format: 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F)
 const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+const personNameRegex = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
 
 export const personalDetailsSchema = z.object({
-  name: z
+  firstName: z
     .string()
-    .optional()
-    .transform((value) => value?.trim() ?? ''),
+    .trim()
+    .min(2, 'First name is required')
+    .refine((value) => personNameRegex.test(value), 'Enter a valid first name'),
+  lastName: z
+    .string()
+    .trim()
+    .min(2, 'Last name is required')
+    .refine((value) => personNameRegex.test(value), 'Enter a valid last name'),
   dob: z
     .string()
     .regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use dd/mm/yyyy format'),

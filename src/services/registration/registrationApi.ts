@@ -46,14 +46,9 @@ export const REJECTION_ERROR_CODE = 'ELIGIBILITY_REJECTED';
  * - salary is stored as string in form, needs number for API.
  */
 export function mapPersonalDetailsToApi(form: PersonalDetails): PostPersonalDetailsRequest {
-  const name = form.name?.trim?.() ?? '';
-  const nameParts = name.split(/\s+/);
-  const firstName = nameParts[0] || '';
-  const lastName = nameParts.slice(1).join(' ') || '';
-
   return {
-    firstName,
-    lastName,
+    firstName: form.firstName.trim(),
+    lastName: form.lastName.trim(),
     dob: convertDobToApiFormat(form.dob),
     gender: form.gender,
     pan: form.pan.toUpperCase().replace(/\s/g, ''),
@@ -184,12 +179,10 @@ export function mapEmploymentDefaultsFromPersonalDetailsApi(
 export function mapPersonalDetailsFromApi(
   data: GetPersonalDetailsResponse
 ): PersonalDetails {
-  const firstName = (data.firstName ?? '').trim();
-  const lastName = (data.lastName ?? '').trim();
-  const name = `${firstName} ${lastName}`.trim();
   const dob = convertDobFromApiFormat(data.dob ?? '');
   return {
-    name,
+    firstName: (data.firstName ?? '').trim(),
+    lastName: (data.lastName ?? '').trim(),
     dob,
     gender: normalizeGender(data.gender),
     pan: (data.pan ?? '').toUpperCase().replace(/\s/g, ''),

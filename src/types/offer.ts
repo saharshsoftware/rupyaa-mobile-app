@@ -178,6 +178,12 @@ export function getOfferAmount(
  * current-offer uses offer.loanId (object with _id) or string; get-existing-active-loan uses loan.applicationNumber.
  * Use this when home is shown after BSA/bureau and get-existing-active-loan has not been refetched yet.
  */
+function getTrimmedString(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 export function getApplicationNumberFromCurrentOffer(
   response: { success?: boolean; data?: CurrentOfferResponse } | null | undefined
 ): string | undefined {
@@ -185,15 +191,12 @@ export function getApplicationNumberFromCurrentOffer(
     return undefined;
   }
   const offer = response.data.offer;
-  const loanId = (offer?.loanId as CurrentOfferLoanId)?.applicationNumber;
-  if (loanId == null) return undefined;
-  if (typeof loanId === 'string' && loanId.trim().length > 0) return loanId.trim();
-  if (typeof loanId === 'object' && loanId !== null && '_id' in loanId) {
-    const id = (loanId as { _id?: unknown })._id;
-    return typeof id === 'string' && id.trim().length > 0 ? id.trim() : undefined;
+  const loanId = offer?.loanId as CurrentOfferLoanId | string | undefined;
+  if (loanId != null && typeof loanId === 'object') {
+    const fromLoan = getTrimmedString(loanId.applicationNumber);
+    if (fromLoan) return fromLoan;
   }
-  const appNum = (offer as { applicationNumber?: unknown }).applicationNumber;
-  return typeof appNum === 'string' && appNum.trim().length > 0 ? appNum.trim() : undefined;
+  return getTrimmedString((offer as { applicationNumber?: unknown }).applicationNumber);
 }
 
 /** Status value when offer is available for user to view and accept */
