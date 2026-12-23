@@ -8,6 +8,7 @@ export interface DeviceSecurityState {
   blockingThreats: SecurityThreatId[];
   markCompromised: (threat: SecurityThreatId) => void;
   addBlockingThreat: (threat: SecurityThreatId) => void;
+  removeBlockingThreat: (threat: SecurityThreatId) => void;
   resetSecurityState: () => void;
 }
 
@@ -31,6 +32,17 @@ export const useDeviceSecurityStore = create<DeviceSecurityState>((set) => ({
       return {
         blockingThreats: [...state.blockingThreats, threat],
         lastThreat: threat,
+      };
+    }),
+  removeBlockingThreat: (threat) =>
+    set((state) => {
+      if (!state.blockingThreats.includes(threat)) {
+        return state;
+      }
+      const blockingThreats = state.blockingThreats.filter((item) => item !== threat);
+      return {
+        blockingThreats,
+        lastThreat: blockingThreats[blockingThreats.length - 1] ?? null,
       };
     }),
   resetSecurityState: () =>

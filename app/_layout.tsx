@@ -32,8 +32,6 @@ import { useDeepLinkHandler } from '@/src/hooks/useDeepLinkHandler';
 import { colors } from '@/src/theme';
 import { startNetworkLogging, stopNetworkLogging } from 'react-native-network-logger';
 import { usePushNotifications } from '@/src/hooks/usePushNotifications';
-import { appConfig } from '@/src/config/appConfig';
-import { isTestOrReviewPhoneNumber } from '@/src/config/resolvedAppConfig';
 import { useAppConfigStore } from '@/src/store/useAppConfigStore';
 import { useUserDetailsStore } from '@/src/store/useUserDetailsStore';
 import { UpdateModal } from '@/src/components/UpdateModal';
@@ -45,9 +43,9 @@ import {
 import {
   freeRaspActions,
   freeRaspConfig,
-  freeRaspConfigValid,
   freeRaspExecutionStateActions,
   useFreeRaspSafe,
+  resolveShouldMountFreeRasp,
 } from '@/src/services/security';
 import {
   cleanupSslPinningListener,
@@ -69,14 +67,6 @@ function FreeRaspInitializer() {
   useFreeRaspSafe(freeRaspConfig, freeRaspActions, freeRaspExecutionStateActions);
   return null;
 }
-
-const basePlatformAndDevGate =
-  Platform.OS !== 'web' &&
-  (
-    !__DEV__ ||
-    // Dev opt-in only: Fast Refresh can trigger duplicate native init, so use this for temporary local testing.
-    appConfig.enableFreeRaspInDev
-  );
 
 function AppBootstrap({ shouldEnableFreeRasp }: { shouldEnableFreeRasp: boolean }) {
   const { t } = useTranslation();
@@ -182,8 +172,7 @@ export default function RootLayout() {
   // freeRASP eligibility for Play Store review / internal test phone numbers.
   useAppConfigStore((state) => state.config);
   useUserDetailsStore((state) => state.personalDetails);
-  const shouldEnableFreeRasp =
-    basePlatformAndDevGate && !isTestOrReviewPhoneNumber() && freeRaspConfigValid;
+  const shouldEnableFreeRasp = resolveShouldMountFreeRasp();
 
   useEffect(() => {
     setupGlobalErrorHandlers();

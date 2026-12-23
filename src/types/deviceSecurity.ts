@@ -20,7 +20,7 @@ export type SecurityThreatId =
   | 'LOCATION_SPOOFING_DETECTED'
   | 'UNSECURE_WIFI_DETECTED'
   | 'AUTOMATION_DETECTED'
-  | 'SECURITY_MONITOR_NOT_STARTED';
+  | 'SECURITY_SDK_NOT_INITIALIZED';
 
 export const SECURITY_THREAT_USER_MESSAGES: Record<SecurityThreatId, string> = {
   ROOT_OR_JAILBREAK_DETECTED:
@@ -65,8 +65,8 @@ export const SECURITY_THREAT_USER_MESSAGES: Record<SecurityThreatId, string> = {
     'An unsecured Wi‑Fi network was detected. Please switch networks to continue using Rupyaa.',
   AUTOMATION_DETECTED:
     'Automated interaction tools were detected. Rupyaa is unavailable.',
-  SECURITY_MONITOR_NOT_STARTED:
-    'We could not verify this device. Rupyaa is unavailable until you restart the app.',
+  SECURITY_SDK_NOT_INITIALIZED:
+    'Security checks could not be completed. Please restart Rupyaa from an official install.',
 };
 
 export const DEFAULT_APP_BLOCK_MESSAGE =

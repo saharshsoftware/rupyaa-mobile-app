@@ -1,62 +1,98 @@
-import { Platform } from 'react-native';
-
-import { appConfig } from '@/src/config/appConfig';
-import { isTestOrReviewPhoneNumber } from '@/src/config/resolvedAppConfig';
+import { freeRaspConfig } from '@/src/services/security/freeRaspConfig';
+import { recordJourneyBlockingThreat } from '@/src/services/security/deviceSecurityService';
+import { resolveSecurityThreatAction } from '@/src/services/security/securityThreatClassification';
+import { useDeviceSecurityStore } from '@/src/store/deviceSecurityStore';
 import type { SecurityThreatId } from '@/src/types/deviceSecurity';
 
-import { freeRaspConfigValid } from './freeRaspConfig';
+import {
+  freeRaspBootstrapState,
+  FREERASP_BOOTSTRAP_TIMEOUT_MS,
+} from './freeRaspBootstrapState';
 
-const FREE_RASP_BOOTSTRAP_GRACE_MS = 8_000;
-const MONITOR_NOT_STARTED: SecurityThreatId = 'SECURITY_MONITOR_NOT_STARTED';
+let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
 
-type FreeRaspBootstrapStatus = 'pending' | 'started' | 'failed';
-
-let bootstrapStatus: FreeRaspBootstrapStatus = 'pending';
-const bootstrapStartedAtMs = Date.now();
-
-/** True when a production (or dev-opt-in) native build must have freeRASP running. */
-export function isFreeRaspBootstrapRequired(): boolean {
-  if (Platform.OS === 'web') {
-    return false;
-  }
-  if (__DEV__ && !appConfig.enableFreeRaspInDev) {
-    return false;
-  }
-  if (isTestOrReviewPhoneNumber()) {
-    return false;
-  }
-  return true;
-}
-
-/** Call when talsecStart succeeds or the native SDK is already running after an OTA reload. */
-export function markFreeRaspBootstrapStarted(): void {
-  bootstrapStatus = 'started';
-}
-
-/** Call when talsecStart fails. A later success is not downgraded. */
-export function markFreeRaspBootstrapFailed(): void {
-  if (bootstrapStatus === 'started') {
+export const enforceFreeRaspBootstrapFailure = (): void => {
+  if (!freeRaspConfig.isProd || freeRaspBootstrapState.isSkipped()) {
     return;
   }
-  bootstrapStatus = 'failed';
+
+  const threat = freeRaspBootstrapState.getFailureThreat();
+  if (!threat) {
+    return;
+  }
+
+  recordJourneyBlockingThreat(threat);
+};
+
+export const startFreeRaspBootstrapWatchdog = (): void => {
+  if (!freeRaspConfig.isProd || freeRaspBootstrapState.isSkipped()) {
+    return;
+  }
+
+  if (timeoutHandle) {
+    clearTimeout(timeoutHandle);
+  }
+
+  timeoutHandle = setTimeout(() => {
+    if (freeRaspBootstrapState.isReady() || freeRaspBootstrapState.isSkipped()) {
+      return;
+    }
+
+    freeRaspBootstrapState.markBootstrapTimeout();
+    enforceFreeRaspBootstrapFailure();
+  }, FREERASP_BOOTSTRAP_TIMEOUT_MS);
+};
+
+export const stopFreeRaspBootstrapWatchdog = (): void => {
+  if (timeoutHandle) {
+    clearTimeout(timeoutHandle);
+    timeoutHandle = null;
+  }
+};
+
+const BOOTSTRAP_FAILURE_THREAT: SecurityThreatId = 'SECURITY_SDK_NOT_INITIALIZED';
+
+export const clearBootstrapFailureBlock = (): void => {
+  useDeviceSecurityStore.getState().removeBlockingThreat(BOOTSTRAP_FAILURE_THREAT);
+};
+
+const shouldBlockJourneyForBootstrapFailure = (): boolean => {
+  const threat = freeRaspBootstrapState.getFailureThreat();
+  if (!threat) {
+    return false;
+  }
+  return resolveSecurityThreatAction(threat) !== 'log_only';
+};
+
+export function resolveBootstrapForJourneyEntry():
+  | 'ready'
+  | 'pending'
+  | 'failed'
+  | 'skipped' {
+  if (!freeRaspConfig.isProd || freeRaspBootstrapState.isSkipped()) {
+    return 'skipped';
+  }
+
+  if (freeRaspBootstrapState.isReady() || freeRaspBootstrapState.isPending()) {
+    return freeRaspBootstrapState.isReady() ? 'ready' : 'pending';
+  }
+
+  enforceFreeRaspBootstrapFailure();
+  if (!shouldBlockJourneyForBootstrapFailure()) {
+    return 'pending';
+  }
+  return 'failed';
 }
 
-/**
- * Returns a blocking threat when freeRASP was required and did not start.
- * A short grace window avoids blocking a tap that happens while startup is still in flight.
- */
-export function getFreeRaspBootstrapBlockThreat(): SecurityThreatId | null {
-  if (!isFreeRaspBootstrapRequired()) {
-    return null;
+export const verifyFreeRaspBootstrapOnSensitiveEntry = (): boolean => {
+  if (!freeRaspConfig.isProd || freeRaspBootstrapState.isSkipped()) {
+    return true;
   }
-  if (!freeRaspConfigValid || bootstrapStatus === 'failed') {
-    return MONITOR_NOT_STARTED;
+
+  if (freeRaspBootstrapState.isReady() || freeRaspBootstrapState.isPending()) {
+    return true;
   }
-  if (bootstrapStatus === 'started') {
-    return null;
-  }
-  if (Date.now() - bootstrapStartedAtMs > FREE_RASP_BOOTSTRAP_GRACE_MS) {
-    return MONITOR_NOT_STARTED;
-  }
-  return null;
-}
+
+  enforceFreeRaspBootstrapFailure();
+  return !shouldBlockJourneyForBootstrapFailure();
+};
