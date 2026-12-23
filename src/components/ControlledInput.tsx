@@ -186,6 +186,7 @@ interface ControlledDropdownProps<T extends FieldValues, V = unknown> {
   placeholder?: string;
   /** Helper text shown below the dropdown */
   helperText?: string;
+  disabled?: boolean;
 }
 
 export function ControlledDropdown<T extends FieldValues, V = unknown>({
@@ -197,6 +198,7 @@ export function ControlledDropdown<T extends FieldValues, V = unknown>({
   required = false,
   placeholder,
   helperText,
+  disabled = false,
 }: ControlledDropdownProps<T, V>) {
   return (
     <Controller
@@ -214,6 +216,7 @@ export function ControlledDropdown<T extends FieldValues, V = unknown>({
           required={required}
           placeholder={placeholder}
           helperText={helperText}
+          disabled={disabled}
         />
       )}
     />

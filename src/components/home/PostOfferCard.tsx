@@ -46,7 +46,9 @@ export interface PostOfferCardProps {
 }
 
 export function PostOfferCard({
+  applicationNumber,
   amount,
+  tenure,
   actionLabel,
   onActionPress,
   disableAction = false,
@@ -63,6 +65,9 @@ export function PostOfferCard({
         onActionPress={onActionPress}
         disableAction={disableAction}
         hideAction={hideAction}
+        applicationNumber={applicationNumber}
+        tenure={tenure}
+        eyebrow="Your Rupyaa Offer"
       >
         {showCancelLoanEntry ? (
           <CancelLoanEntryLink
