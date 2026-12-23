@@ -18,6 +18,8 @@ import journeyFundsIcon from '@/assets/images/journey-funds.svg';
 interface ApplyForLoanHomeViewProps {
   amount: number;
   actionLabel: string;
+  applicationNumber?: string;
+  tenure?: string;
   heroContent?: React.ReactNode;
   hideJourney?: boolean;
   hideJourneyProgress?: boolean;
@@ -70,6 +72,8 @@ function getStepLineStyle(
 export function ApplyForLoanHomeView({
   amount,
   actionLabel,
+  applicationNumber,
+  tenure,
   heroContent,
   hideJourney = false,
   hideJourneyProgress = false,
@@ -92,6 +96,8 @@ export function ApplyForLoanHomeView({
         <LimitHeroCard
           amount={amount}
           actionLabel={actionLabel}
+          applicationNumber={applicationNumber}
+          tenure={tenure}
           onActionPress={onApplyPress}
           caption="Cash in your bank in 10 minutes."
         />
