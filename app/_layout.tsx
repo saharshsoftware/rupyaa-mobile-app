@@ -110,6 +110,11 @@ function AppBootstrap({ shouldEnableFreeRasp }: { shouldEnableFreeRasp: boolean 
                 <Stack.Screen name="onboarding" />
                 <Stack.Screen name="permissions" />
                 <Stack.Screen name="loan-journey" />
+                <Stack.Screen name="loan-closure" options={{ headerShown: false }} />
+                <Stack.Screen name="payment-success" options={{ headerShown: false }} />
+                <Stack.Screen name="emi-repayment-success" options={{ headerShown: false }} />
+                <Stack.Screen name="disbursal-success" options={{ headerShown: false }} />
+
                 <Stack.Screen name="dev-panel" />
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="privacy" options={{ headerShown: true, title: t('Privacy Policy') }} />

@@ -31,10 +31,17 @@ import {
   resolveActiveLoanStatusPill,
   resolveCardDisplayAmount,
   statusPillToVariant,
+  isEmiLoan,
 } from '@/src/utils/loan-helpers';
+import { formatEmiTenureLabel } from '@/src/utils/offer-helpers';
 import { navigateToActiveLoanRepayment } from '@/src/services/navigation';
 import { useFlowStore } from '@/src/store';
-import { getApplicationNumberFromCurrentOffer, getOfferAmount, isCurrentOfferSuccess } from '@/src/types/offer';
+import {
+  getApplicationNumberFromCurrentOffer,
+  getCurrentEmiOffer,
+  getOfferAmount,
+  isCurrentOfferSuccess,
+} from '@/src/types/offer';
 import { consoleLogDev, formatCurrency } from '@/src/utils/common-helper';
 import { colors, spacing } from '@/src/theme';
 import { getFlowJourneySummary } from '@/src/utils/flowProgress';
@@ -122,7 +129,14 @@ export default function HomeTab() {
   );
 
   useEffect(() => {
-    if (!shouldRefreshHome || userStage !== UserStagesInBackend.OFFERINGS) return;
+    // Fetch current-offer after the application can exist so the home card can show the ID.
+    if (!shouldRefreshHome || userStage == null) return;
+    if (
+      userStage === UserStagesInBackend.PERSONAL_DETAILS ||
+      userStage === UserStagesInBackend.MODE_OF_EMPLOYMENT
+    ) {
+      return;
+    }
     void refreshHomeOffer().catch(() => {
       // Retain the last offer; the next focused refresh retries the request.
     });
@@ -318,9 +332,21 @@ export default function HomeTab() {
   const postOfferTenure = useMemo(() => {
     const loan = activeLoanQuery.data?.loan;
     if (loan?.tenure != null && String(loan.tenure).trim().length > 0) {
-      return String(loan.tenure).trim();
+      const rawTenure = String(loan.tenure).trim();
+      if (/[A-Za-z]/.test(rawTenure)) {
+        return rawTenure;
+      }
+      const numericTenure = Number(rawTenure);
+      if (Number.isFinite(numericTenure)) {
+        return isEmiLoan(loan) ? formatEmiTenureLabel(numericTenure) : `${numericTenure} Days`;
+      }
+      return rawTenure;
     }
     if (offerStoreResponse?.success && offerStoreResponse?.data && isCurrentOfferSuccess(offerStoreResponse.data)) {
+      const emiOffer = getCurrentEmiOffer(offerStoreResponse.data);
+      if (emiOffer?.tenureMonths != null && Number.isFinite(emiOffer.tenureMonths)) {
+        return formatEmiTenureLabel(emiOffer.tenureMonths);
+      }
       const days = offerStoreResponse.data.offer.loanTenure;
       if (typeof days === 'number' && Number.isFinite(days)) {
         return `${days} Days`;
@@ -399,6 +425,8 @@ export default function HomeTab() {
         <ApplyForLoanHomeView
           amount={initialStateAmount}
           actionLabel={resolvedHomeCardProps.actionLabel || 'Apply for Loan'}
+          applicationNumber={resolvedHomeCardProps.applicationNumber}
+          tenure={postOfferTenure}
           hideJourney={shouldHideJourneyUntilDetailsSubmitted}
           onApplyPress={handleResumeJourney}
           onCreditScorePress={handleCreditReportPress}
@@ -438,6 +466,7 @@ export default function HomeTab() {
         <ApplyForLoanHomeView
           amount={resolvedHomeCardProps.amount ?? DEFAULT_ACTIVE_LOAN_AMOUNT}
           actionLabel={resolvedHomeCardProps.actionLabel || 'Apply for Loan'}
+          applicationNumber={resolvedHomeCardProps.applicationNumber}
           heroContent={renderLoanStatusSection()}
           hideJourney={isCblOrRejectedStage(userStage) || isUnderReviewState}
           hideJourneyProgress={isUnderReviewState}

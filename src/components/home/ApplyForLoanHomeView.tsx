@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path, SvgUri } from 'react-native-svg';
 import { AppText } from '../AppText';
 import { LimitHeroCard } from './LimitHeroCard';
+import { RateExperienceCard } from './RateExperienceCard';
 import { IMAGES } from '@/src/constants/images';
 import { colors, radius, spacing, typography } from '@/src/theme';
 import { getMainStepLabels, type FlowPhase } from '@/src/config/flowSteps';
@@ -18,6 +19,8 @@ import journeyFundsIcon from '@/assets/images/journey-funds.svg';
 interface ApplyForLoanHomeViewProps {
   amount: number;
   actionLabel: string;
+  applicationNumber?: string;
+  tenure?: string;
   heroContent?: React.ReactNode;
   hideJourney?: boolean;
   hideJourneyProgress?: boolean;
@@ -70,6 +73,8 @@ function getStepLineStyle(
 export function ApplyForLoanHomeView({
   amount,
   actionLabel,
+  applicationNumber,
+  tenure,
   heroContent,
   hideJourney = false,
   hideJourneyProgress = false,
@@ -92,6 +97,8 @@ export function ApplyForLoanHomeView({
         <LimitHeroCard
           amount={amount}
           actionLabel={actionLabel}
+          applicationNumber={applicationNumber}
+          tenure={tenure}
           onActionPress={onApplyPress}
           caption="Cash in your bank in 10 minutes."
         />
@@ -181,6 +188,8 @@ export function ApplyForLoanHomeView({
           </AppText>
         </TouchableOpacity>
       </View>
+
+      <RateExperienceCard showSectionDivider autoOpenSheet={false} />
 
       <View style={styles.dividerRow}>
         <LinearGradient

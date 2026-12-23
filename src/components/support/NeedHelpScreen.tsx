@@ -16,13 +16,14 @@ import {
 import { NeedHelpHeader } from './NeedHelpHeader';
 import { NeedHelpAttachmentField } from './NeedHelpAttachmentField';
 import { usePersonalDetails } from '@/src/hooks/usePersonalDetails';
-import { useAllUserLoans } from '@/src/services/loans';
+import { useAllUserLoans, useGetExistingActiveLoan } from '@/src/services/loans';
 import { createCustomerTicket } from '@/src/services/support';
 import { useTicketFilterOptions } from '@/src/hooks/useTicketFilterOptions';
 import { useSupportPrefillStore } from '@/src/store/supportPrefillStore';
 import { AppText } from '@/src/components/AppText';
 import { formatFullName } from '@/src/utils/profile-formatters';
 import {
+  getActiveApplicationNumber,
   getValidApplicationNumbers,
   toApplicationDropdownOptions,
 } from '@/src/utils/supportApplicationOptions';
@@ -79,6 +80,12 @@ export function NeedHelpScreen(): React.JSX.Element {
   }, []);
   const { personalDetails } = usePersonalDetails();
   const { data: loansData, isLoading: isLoansLoading, refetch } = useAllUserLoans();
+  const { data: activeLoanData, refetch: refetchActiveLoan } =
+    useGetExistingActiveLoan();
+  const activeApplicationNumber = useMemo(
+    () => getActiveApplicationNumber(activeLoanData?.loan),
+    [activeLoanData?.loan]
+  );
   const [attachments, setAttachments] = useState<DocumentFile[]>(() => journeyPrefill?.attachment ? [journeyPrefill.attachment] : []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
@@ -100,7 +107,8 @@ export function NeedHelpScreen(): React.JSX.Element {
       if (loansData?.loans?.length === 0) {
         refetch();
       }
-    }, [refetch, loansData?.loans?.length])
+      void refetchActiveLoan();
+    }, [refetch, refetchActiveLoan, loansData?.loans?.length])
   );
 
   const { control, handleSubmit, reset, setValue, getValues } = useForm<NeedHelpFormValues>({
@@ -140,13 +148,36 @@ export function NeedHelpScreen(): React.JSX.Element {
     );
   }
 
-  const applicationOptions = useMemo(
-    () => toApplicationDropdownOptions(getValidApplicationNumbers(loansData?.loans)),
-    [loansData?.loans]
-  );
+  const applicationOptions = useMemo(() => {
+    const numbers = getValidApplicationNumbers(loansData?.loans);
+    if (
+      activeApplicationNumber &&
+      !numbers.includes(activeApplicationNumber)
+    ) {
+      return toApplicationDropdownOptions([
+        activeApplicationNumber,
+        ...numbers,
+      ]);
+    }
+    return toApplicationDropdownOptions(numbers);
+  }, [activeApplicationNumber, loansData?.loans]);
 
   const showApplicationDropdown =
     !isLoansLoading && applicationOptions.length > 0;
+
+  useEffect(() => {
+    if (!activeApplicationNumber || !showApplicationDropdown) {
+      return;
+    }
+    if (!getValues('applicationNumber')) {
+      setValue('applicationNumber', activeApplicationNumber);
+    }
+  }, [
+    activeApplicationNumber,
+    getValues,
+    setValue,
+    showApplicationDropdown,
+  ]);
 
   const greetingFirstName = useMemo(() => {
     const fromField = personalDetails?.firstName?.trim();
@@ -193,9 +224,7 @@ export function NeedHelpScreen(): React.JSX.Element {
     setIsSubmitting(true);
     try {
       const applicationNumber =
-        showApplicationDropdown && data.applicationNumber?.trim()
-          ? data.applicationNumber.trim()
-          : undefined;
+        data.applicationNumber?.trim() || activeApplicationNumber;
 
       const response = await createCustomerTicket({
         phoneNumber,
@@ -263,6 +292,7 @@ export function NeedHelpScreen(): React.JSX.Element {
             label="Application Number"
             options={applicationOptions}
             placeholder="Select application number"
+            disabled
           />
         ) : null}
         <ControlledDropdown<NeedHelpFormValues, string>

@@ -30,3 +30,13 @@ export function toApplicationDropdownOptions(
 ): DropdownOption<string>[] {
   return numbers.map((value) => ({ label: value, value }));
 }
+
+/**
+ * Application number from the active loan payload, when present.
+ */
+export function getActiveApplicationNumber(
+  loan: Loan | null | undefined
+): string | undefined {
+  const trimmed = loan?.applicationNumber?.trim();
+  return trimmed || undefined;
+}

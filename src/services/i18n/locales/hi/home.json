@@ -42,6 +42,8 @@
   "EMI Tips": "EMI टिप्स",
   "Loan Hacks": "लोन हैक्स",
   "Your Rupyaa Limit": "आपकी Rupyaa लिमिट",
+  "Your Rupyaa Offer": "आपका Rupyaa ऑफर",
+  "Tenure : {{tenure}}": "अवधि : {{tenure}}",
   "Cash in your bank in 10 minutes.": "10 मिनट में आपके बैंक खाते में पैसे।",
   "Fast application. Hassle-free process.": "झटपट आवेदन। आसान प्रक्रिया।",
   "No impact on credit score. No Paperwork.": "क्रेडिट स्कोर पर कोई असर नहीं। कोई कागजी कार्रवाई नहीं।",
@@ -87,6 +89,7 @@
   "Stay tuned": "जुड़े रहें",
   "Reapply": "दोबारा आवेदन करें",
   "Continue Journey": "प्रक्रिया जारी रखें",
+  "Continue Application": "आवेदन जारी रखें",
   "Pre-Approved": "पूर्व-स्वीकृत",
   "All Products": "सभी प्रोडक्ट",
   "Discover a range of loan solutions tailored to your needs": "अपनी ज़रूरतों के अनुसार लोन विकल्प खोजें",
@@ -95,5 +98,10 @@
   "It can take up to 6–8 hours to reflect.": "राशि दिखाई देने में 6–8 घंटे तक लग सकते हैं।",
   "Transfer Status": "ट्रांसफर की स्थिति",
   "Sent to your bank account": "आपके बैंक खाते में भेजा गया",
-  "Transfer in progress": "ट्रांसफर जारी है"
+  "Transfer in progress": "ट्रांसफर जारी है",
+  "Share your Experience": "अपना अनुभव साझा करें",
+  "Rate your Rupyaa experience": "अपने Rupyaa अनुभव को रेट करें",
+  "Your feedback helps us serve you better": "आपकी प्रतिक्रिया हमें आपकी बेहतर सेवा करने में मदद करती है",
+  "Rate Us": "हमें रेट करें",
+  "Rate {{count}} stars": "{{count}} स्टार रेट करें"
 }

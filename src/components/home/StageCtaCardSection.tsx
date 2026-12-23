@@ -257,6 +257,7 @@ export function StageCtaCardSection({
       <ApplicationNotApprovedCard
         footerMessage={actionMessage ?? ''}
         stripLabel={stripLabel}
+        applicationNumber={applicationNumber}
         onCreditReportPress={onRejectedCreditReportPress}
       />
     );
