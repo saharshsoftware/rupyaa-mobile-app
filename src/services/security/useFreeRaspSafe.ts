@@ -12,11 +12,16 @@ import type {
   TalsecConfig,
   ThreatEventActions,
 } from 'freerasp-react-native';
+
+import { fetchAndStoreAppConfig } from '@/src/hooks/useExternalAppConfig';
+
 import {
-  markFreeRaspBootstrapFailed,
-  markFreeRaspBootstrapStarted,
+  enforceFreeRaspBootstrapFailure,
+  startFreeRaspBootstrapWatchdog,
+  stopFreeRaspBootstrapWatchdog,
 } from './freeRaspBootstrapGuard';
-import { shouldSkipTalsecStart } from './freeRaspReloadGuard';
+import { freeRaspBootstrapState } from './freeRaspBootstrapState';
+import { markFreeRaspNativeStarted, shouldSkipTalsecStart } from './freeRaspReloadGuard';
 
 /**
  * Drop-in replacement for freerasp-react-native's useFreeRasp. That hook guards
@@ -33,40 +38,61 @@ export const useFreeRaspSafe = (
   raspExecutionStateActions?: RaspExecutionStateEventActions
 ) => {
   useEffect(() => {
+    let cancelled = false;
+
     (async () => {
+      freeRaspBootstrapState.reset();
       await setThreatListeners(actions);
       if (raspExecutionStateActions) {
         await setRaspExecutionStateListener(raspExecutionStateActions);
       }
 
+      // Load /external/config before native checks (test-phone lists, etc.).
+      await fetchAndStoreAppConfig();
+
       if (await shouldSkipTalsecStart()) {
-        markFreeRaspBootstrapStarted();
+        freeRaspBootstrapState.markSkipped();
         return;
       }
 
+      startFreeRaspBootstrapWatchdog();
+
       try {
         const response = await talsecStart(config);
-        if (response !== 'freeRASP started') {
-          markFreeRaspBootstrapFailed();
-          onInvalidCallback();
+        if (cancelled) {
           return;
         }
-        markFreeRaspBootstrapStarted();
+
+        freeRaspBootstrapState.markTalsecStartResult(response);
+        if (response !== 'freeRASP started') {
+          onInvalidCallback();
+          enforceFreeRaspBootstrapFailure();
+          return;
+        }
+
+        void markFreeRaspNativeStarted();
       } catch (e: unknown) {
         const err = e as { code?: string; message?: string };
         const msg = String(err?.message ?? '').toLowerCase();
         const isAlreadyRunning = msg.includes('already') || msg.includes('consumed');
         if (isAlreadyRunning) {
-          markFreeRaspBootstrapStarted();
           console.warn('[freeRASP] talsecStart skipped — SDK already running in native layer');
-        } else {
-          markFreeRaspBootstrapFailed();
-          console.error(`[freeRASP] ${err.code ?? 'unknown'}: ${err.message ?? 'talsecStart failed'}`);
+          freeRaspBootstrapState.markTalsecStartResult('freeRASP started');
+          // Native checks already ran before this JS boot — do not wait for allChecksFinished again.
+          freeRaspBootstrapState.markAllChecksFinished();
+          stopFreeRaspBootstrapWatchdog();
+          return;
         }
+
+        console.error(`[freeRASP] ${err.code ?? 'unknown'}: ${err.message ?? 'talsecStart failed'}`);
+        freeRaspBootstrapState.markInitializationError(err.message ?? 'talsecStart failed');
+        enforceFreeRaspBootstrapFailure();
       }
     })();
 
     return () => {
+      cancelled = true;
+      stopFreeRaspBootstrapWatchdog();
       (async () => {
         await removeThreatListener();
         await removeRaspExecutionStateEventListener();

@@ -122,7 +122,7 @@
     },
     "extra": {
       "otaUpdateNumberDev": "18",
-      "otaUpdateNumberProd": "2",
+      "otaUpdateNumberProd": "3",
       "versionDev": "1.0.6",
       "versionProd": "1.0.6",
       "versionProdIos": "1.0.0",

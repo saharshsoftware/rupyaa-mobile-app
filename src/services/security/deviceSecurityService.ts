@@ -1,12 +1,15 @@
 import { Alert, BackHandler, Platform } from 'react-native';
 
+import { resetFreeRaspEligibilitySession } from '@/src/services/security/freeRaspEligibility';
+import { resolveBootstrapForJourneyEntry } from '@/src/services/security/freeRaspBootstrapGuard';
+import { freeRaspBootstrapState } from '@/src/services/security/freeRaspBootstrapState';
 import {
   selectIsLoanJourneyBlocked,
   useDeviceSecurityStore,
 } from '@/src/store/deviceSecurityStore';
 import { getSecurityThreatMessage, type SecurityThreatId } from '@/src/types/deviceSecurity';
 import { clearSensitiveStateOnThreat, resetSensitiveThreatCleanup } from './clearSensitiveStateOnThreat';
-import { getFreeRaspBootstrapBlockThreat } from './freeRaspBootstrapGuard';
+import { resolveSecurityThreatAction } from './securityThreatClassification';
 
 const PRIVILEGED_ACCESS_THREAT: SecurityThreatId = 'ROOT_OR_JAILBREAK_DETECTED';
 
@@ -19,12 +22,16 @@ export const exitApp = (): void => {
   BackHandler.exitApp();
 };
 
-/**
- * Marks a threat that blocks the entire app.
- * Debounced logging — freeRASP may re-scan periodically.
- */
 export const recordJourneyBlockingThreat = (threat: SecurityThreatId): void => {
   if (Platform.OS === 'web') {
+    return;
+  }
+
+  if (resolveSecurityThreatAction(threat) === 'log_only') {
+    if (!loggedBlockingThreats.has(threat)) {
+      loggedBlockingThreats.add(threat);
+      console.warn('[freeRASP] Security event (log only):', threat);
+    }
     return;
   }
 
@@ -53,21 +60,13 @@ export const showLoanJourneyBlockedAlert = (): void => {
   });
 };
 
-const applyFreeRaspBootstrapGate = (): void => {
-  const bootstrapThreat = getFreeRaspBootstrapBlockThreat();
-  if (bootstrapThreat) {
-    recordJourneyBlockingThreat(bootstrapThreat);
-  }
-};
-
-/** Re-check freeRASP before a sensitive screen renders, including deep links into the loan journey. */
-export const enforceSensitiveEntrySecurity = (): void => {
-  applyFreeRaspBootstrapGate();
-};
-
-/** Gate navigation into loan journey and other sensitive application flows. */
 export const tryOpenLoanJourney = (onAllowed: () => void): void => {
-  applyFreeRaspBootstrapGate();
+  const bootstrapStatus = resolveBootstrapForJourneyEntry();
+  if (bootstrapStatus === 'failed') {
+    showLoanJourneyBlockedAlert();
+    return;
+  }
+
   if (!isLoanJourneyBlocked()) {
     onAllowed();
     return;
@@ -75,10 +74,6 @@ export const tryOpenLoanJourney = (onAllowed: () => void): void => {
   showLoanJourneyBlockedAlert();
 };
 
-/**
- * Handles root/jailbreak detection from freeRASP `privilegedAccess`.
- * Root overlay uses the same threat message map as every other blocker.
- */
 export const handlePrivilegedAccessDetected = (): void => {
   if (Platform.OS === 'web') {
     return;
@@ -92,14 +87,13 @@ export const handlePrivilegedAccessDetected = (): void => {
 
   handledHardExitThreats.add(PRIVILEGED_ACCESS_THREAT);
   useDeviceSecurityStore.getState().markCompromised(PRIVILEGED_ACCESS_THREAT);
-
-  // Optional: report to backend — api.post('/security/device-event', { event: PRIVILEGED_ACCESS_THREAT })
 };
 
-/** Clears session debounce + store — dev-panel testing only. */
 export const resetDeviceSecuritySession = (): void => {
   handledHardExitThreats.clear();
   loggedBlockingThreats.clear();
   resetSensitiveThreatCleanup();
+  resetFreeRaspEligibilitySession();
+  freeRaspBootstrapState.reset();
   useDeviceSecurityStore.getState().resetSecurityState();
 };
