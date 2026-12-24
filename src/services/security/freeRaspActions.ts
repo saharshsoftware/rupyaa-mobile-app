@@ -30,7 +30,7 @@ export const freeRaspActions = {
   deviceBinding: () => blockJourneyForThreat('DEVICE_BINDING_DETECTED'),
   secureHardwareNotAvailable: () =>
     blockJourneyForThreat('SECURE_HARDWARE_NOT_AVAILABLE'),
-  obfuscationIssues: () => blockJourneyForThreat('OBFUSCATION_ISSUE'),
+  // obfuscationIssues: () => blockJourneyForThreat('OBFUSCATION_ISSUE'),
   screenshot: () => logTalsecEvent('SCREENSHOT_DETECTED'),
   screenRecording: () => logTalsecEvent('SCREEN_RECORDING_DETECTED'),
   multiInstance: () => blockJourneyForThreat('MULTI_INSTANCE_DETECTED'),
