@@ -12,3 +12,4 @@ export {
   type AppConfigStatus,
 } from './useAppConfigStore';
 export { useNotificationStore } from './useNotificationStore';
+export { useCoBrandingStore, type CoBrandingState } from './useCoBrandingStore';

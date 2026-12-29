@@ -57,6 +57,7 @@ export {
 } from './account';
 export { ActionCard, type ActionCardProps } from './ActionCard';
 export { AppLogo } from './AppLogo';
+export { BrandingLogoRow, type BrandingLogoRowProps } from './BrandingLogoRow';
 export { AuthHeader } from './AuthHeader';
 export { ProgressStepper } from './ProgressStepper';
 export { LoanWizard } from './LoanWizard';

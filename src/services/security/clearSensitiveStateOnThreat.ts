@@ -1,3 +1,4 @@
+import { resetCoBranding } from '@/src/services/dsa/coBrandingCache';
 import { queryClient } from '@/src/services/query/QueryProvider';
 import { useCreditReportStore } from '@/src/store/useCreditReportStore';
 import { useCurrentOfferStore } from '@/src/store/useCurrentOfferStore';
@@ -24,6 +25,7 @@ export function clearSensitiveStateOnThreat(forceLogout: boolean): void {
     useUserDetailsStore.getState().clearPersonalDetails();
     useCreditReportStore.getState().clearReportSession();
     queryClient.clear();
+    resetCoBranding();
     void import('@/src/services/user/userService').then(({ clearPersonalDetailsCache }) => {
       clearPersonalDetailsCache();
     });

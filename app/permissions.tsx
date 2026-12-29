@@ -11,7 +11,7 @@ import {
   AppText,
   Checkbox,
   SettingsPromptModal,
-  RupyaaLogo,
+  BrandingLogoRow,
 } from '@/src/components';
 import { useAppConfigStore } from '@/src/store/useAppConfigStore';
 import { colors, radius, spacing, typography } from '@/src/theme';
@@ -411,7 +411,7 @@ export default function PermissionsScreen() {
 
       <Screen scroll={false}>
         {/* <SafeAreaView style={styles.container} edges={['top', 'bottom']}> */}
-        <RupyaaLogo size="xs" style={styles.logo} />
+        <BrandingLogoRow size="xs" disabled style={styles.logo} />
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}

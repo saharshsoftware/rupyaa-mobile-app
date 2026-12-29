@@ -19,6 +19,8 @@ import { fetchUserStage } from '@/src/services/user/useUserStage';
 import ErrorContainer from '@/src/components/ErrorContainer';
 import { getApiErrorDisplayMessage } from '@/src/utils/common-helper';
 import { fetchAndStoreUserPersonalDetails, saveUserAppInfoForCurrentSession } from '@/src/services/user';
+import { fetchAndStoreCoBranding } from '@/src/services/dsa';
+import { fireAndForget } from '@/src/utils/fireAndForget';
 import { trySyncFcmTokenForAuthenticatedUser } from '@/src/utils/notifications/trySyncFcmTokenForAuthenticatedUser';
 import { executeCredeauSyncOnAppOpen } from '@/src/services/credeau/credeau-sync-service';
 import { ANALYTICS_EVENT, logAnalyticsEvent } from '@/src/services/analytics';
@@ -64,6 +66,9 @@ export default function OTPVerificationScreen() {
 
       await AsyncStorage.setItem(STORAGE_KEYS.isPhoneVerified, 'true');
       await setTokens(accessToken, refreshToken);
+      fireAndForget(fetchAndStoreCoBranding(), {
+        context: 'otp.fetchCoBranding',
+      });
       router.replace('/permissions');
       void saveUserAppInfoForCurrentSession();
       // Fetch user stage after login without blocking navigation.

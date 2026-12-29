@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Languages } from 'lucide-react-native';
 import { colors, radius, spacing } from '@/src/theme';
-import { AppLogo } from '../AppLogo';
+import { BrandingLogoRow } from '../BrandingLogoRow';
 
 interface HomeHeaderProps {
   applyForLoanStyle?: boolean;
@@ -19,7 +19,7 @@ export function HomeHeader({ applyForLoanStyle: _applyForLoanStyle = false }: Ho
   return (
     <View style={styles.container}>
       <View style={styles.logoContainer}>
-        <AppLogo size="sm" />
+        <BrandingLogoRow size="sm" />
       </View>
 
       <TouchableOpacity
