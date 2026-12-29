@@ -141,6 +141,7 @@ export const API_ENDPOINTS = {
   },
   dsa: {
     rejectionRedirect: '/dsa/offers/rejection-redirect',
+    coBranding: '/dsa/co-branding',
   },
   customerFeedback: {
     shouldShowRating: '/customer-feedback/should-show-rating',

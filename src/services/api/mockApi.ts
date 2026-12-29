@@ -469,6 +469,15 @@ const handlers: MockHandler[] = [
   },
   {
     matches: (method, path) =>
+      method === 'GET' && normalizePath(path) === '/dsa/co-branding',
+    handler: () =>
+      buildSuccess({
+        isEligible: false,
+        logoUrl: null,
+      }),
+  },
+  {
+    matches: (method, path) =>
       method === 'POST' && normalizePath(path) === '/app/logs',
     handler: (request) => {
       const body = request.body as LogBatchPayload | undefined;

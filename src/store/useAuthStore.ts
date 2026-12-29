@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { tokenStorage } from '@/src/services/auth/tokenStorage';
+import { resetCoBranding } from '@/src/services/dsa/coBrandingCache';
 import { resetPushTokenDedupeState } from '@/src/utils/notifications/pushTokenDedupeState';
 import { consoleLogDev } from '../utils/consoleLogDev';
 
@@ -37,6 +38,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setAccessToken: async (token) => {
     await tokenStorage.setAccessToken(token);
+    resetCoBranding();
     set({ accessToken: token, isAuthenticated: true });
   },
 
@@ -45,6 +47,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (refreshToken) {
       await tokenStorage.setRefreshToken(refreshToken);
     }
+    resetCoBranding();
     set({
       accessToken,
       refreshToken: refreshToken ?? null,
@@ -55,6 +58,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   clearSession: async () => {
     await tokenStorage.clearAll();
     resetPushTokenDedupeState();
+    resetCoBranding();
     set({ accessToken: null, refreshToken: null, isAuthenticated: false });
   },
 }));

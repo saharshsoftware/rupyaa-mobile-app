@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
 import { spacing } from '@/src/theme';
-import { AppLogo } from './AppLogo';
+import { BrandingLogoRow } from './BrandingLogoRow';
 
 export interface AuthHeaderProps {
   /** Show back button on the left */
@@ -35,7 +35,7 @@ export function AuthHeader({
       {/* {renderBackButton()} */}
 
       <View style={styles.center}>
-        <AppLogo size="xs" disabled={disableLogoPress} />
+        <BrandingLogoRow size="xs" disabled={disableLogoPress} />
       </View>
 
       <View style={styles.right}>{renderRightContent()}</View>

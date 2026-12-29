@@ -19,6 +19,7 @@ import { getOrCreateDeviceId } from '@/src/utils/deviceId-helper';
 import { getCachedGeoLocationString } from '../location/geoLocation';
 import { fetchAndStoreAppConfig } from '@/src/hooks/useExternalAppConfig';
 import { ensurePlayInstallReferrer } from '@/src/services/installReferrer';
+import { fetchAndStoreCoBranding } from '@/src/services/dsa/fetchAndStoreCoBranding';
 import { logNonFatalError } from '@/src/utils/nonFatalError';
 
 export interface StartupTask {
@@ -113,6 +114,20 @@ const startupTasks: StartupTask[] = [
   {
     name: 'OTA Updates',
     execute: checkForUpdates,
+    enabled: true,
+  },
+  {
+    name: 'Fetch DSA Co-Branding',
+    execute: async () => {
+      const accessToken = await tokenStorage.getAccessToken();
+      if (!accessToken) {
+        if (devConfig.enableDebugLogs) {
+          console.log('[Startup] Skipping co-branding fetch - user not authenticated');
+        }
+        return;
+      }
+      await fetchAndStoreCoBranding();
+    },
     enabled: true,
   },
   {

@@ -216,4 +216,10 @@ export type {
   SubmitCustomerRatingResult,
 } from './rating';
 
-export type { RejectionRedirectUrl, RejectionRedirectResponse } from './dsa';
+export type {
+  CoBrandingResponse,
+  LoadedPartnerLogo,
+  PartnerLogoFormat,
+  RejectionRedirectUrl,
+  RejectionRedirectResponse,
+} from './dsa';
