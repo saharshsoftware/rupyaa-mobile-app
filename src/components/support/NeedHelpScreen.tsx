@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { FormLayout } from '@/src/components/FormLayout';
@@ -15,6 +15,7 @@ import {
 } from '@/src/components/ControlledInput';
 import { NeedHelpHeader } from './NeedHelpHeader';
 import { NeedHelpAttachmentField } from './NeedHelpAttachmentField';
+import { SupportIssueSelect } from './SupportIssueSelect';
 import { usePersonalDetails } from '@/src/hooks/usePersonalDetails';
 import { useAllUserLoans, useGetExistingActiveLoan } from '@/src/services/loans';
 import { createCustomerTicket } from '@/src/services/support';
@@ -27,6 +28,10 @@ import {
   getValidApplicationNumbers,
   toApplicationDropdownOptions,
 } from '@/src/utils/supportApplicationOptions';
+import {
+  findLoanJourneySupportIssueOption,
+  toSupportIssueDropdownOptions,
+} from '@/src/utils/supportIssueOptions';
 import { getApiErrorDisplayMessage } from '@/src/utils/common-helper';
 import { spacing } from '@/src/theme';
 import type { DocumentFile } from '@/src/utils/documentFilePicker';
@@ -119,16 +124,13 @@ export function NeedHelpScreen(): React.JSX.Element {
   });
 
   const issueOptions = useMemo(
-    () => (filters.data?.categories ?? []).map(category => ({
-      label: category.name,
-      value: category._id,
-    })),
+    () => toSupportIssueDropdownOptions(filters.data?.categories ?? []),
     [filters.data]
   );
 
   useEffect(() => {
     if (source !== 'loan-journey' || prefilled.current) return;
-    const category = issueOptions.find(option => option.label.trim().toLowerCase() === 'loan journey (app)');
+    const category = findLoanJourneySupportIssueOption(issueOptions);
     if (!category) return;
     if (!getValues('categoryId')) setValue('categoryId', category.value);
     prefilled.current = true;
@@ -295,13 +297,22 @@ export function NeedHelpScreen(): React.JSX.Element {
             disabled
           />
         ) : null}
-        <ControlledDropdown<NeedHelpFormValues, string>
+        <Controller
           control={control}
           name="categoryId"
-          label="Select Issue"
-          options={issueOptions}
-          placeholder={issuePlaceholder}
-          required
+          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+            <SupportIssueSelect
+              label="Select Issue"
+              value={value}
+              options={issueOptions}
+              onChange={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              placeholder={issuePlaceholder}
+              disabled={filters.isPending}
+              required
+            />
+          )}
         />
         {issueFeedback}
         <ControlledInput
